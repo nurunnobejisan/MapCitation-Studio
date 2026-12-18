@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,59 +26,82 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
 :root {
+  color-scheme: light;
+  --mc-bg: #f8fafc;
+  --mc-surface: #ffffff;
+  --mc-surface-strong: #ffffff;
+  --mc-border: #e2e8f0;
+  --mc-border-strong: #cbd5e1;
+  --mc-text: #0f172a;
+  --mc-muted: #475569;
+  --mc-accent: #0284c7;
+  --mc-accent-2: #7c3aed;
+  --mc-warning: #b45309;
+  --mc-danger: #be123c;
+  --mc-success: #047857;
+  --mc-focus: #0284c7;
+  --mc-radius: 0.75rem;
+  --mc-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html[data-theme="dark"] {
   color-scheme: dark;
-  --mc-bg: #020617;
-  --mc-surface: rgba(15, 23, 42, 0.82);
-  --mc-surface-strong: rgba(2, 6, 23, 0.92);
-  --mc-border: rgba(148, 163, 184, 0.14);
-  --mc-border-strong: rgba(148, 163, 184, 0.28);
+  --mc-bg: #0b1220;
+  --mc-surface: #0f172a;
+  --mc-surface-strong: #111827;
+  --mc-border: #1e293b;
+  --mc-border-strong: #334155;
   --mc-text: #e2e8f0;
   --mc-muted: #94a3b8;
-  --mc-accent: #22d3ee;
+  --mc-accent: #38bdf8;
   --mc-accent-2: #a78bfa;
   --mc-warning: #fbbf24;
   --mc-danger: #fb7185;
   --mc-success: #34d399;
-  --mc-focus: #22d3ee;
-  --mc-radius: 0.75rem;
-  --mc-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+  --mc-focus: #38bdf8;
+  --mc-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 html { scroll-behavior: smooth; }
 body {
   background:
-    radial-gradient(1100px 600px at 8% -8%, rgba(34, 211, 238, 0.08), transparent 60%),
-    radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.08), transparent 55%),
+    radial-gradient(1100px 600px at 8% -8%, rgba(2, 132, 199, 0.06), transparent 60%),
+    radial-gradient(900px 500px at 95% 5%, rgba(124, 58, 237, 0.06), transparent 55%),
     var(--mc-bg);
   color: var(--mc-text);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(1100px 600px at 8% -8%, rgba(56, 189, 248, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.08), transparent 55%),
+    var(--mc-bg);
 }
 .panel,
 .card {
   background: var(--mc-surface);
   border: 1px solid var(--mc-border);
   border-radius: var(--mc-radius);
-  backdrop-filter: blur(14px);
   box-shadow: var(--mc-shadow);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 .field {
   width: 100%;
   border-radius: 0.75rem;
-  border: 1px solid rgba(71, 85, 105, 0.75);
-  background: rgba(2, 6, 23, 0.66);
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
   padding: 0.62rem 0.8rem;
   font-size: 0.875rem;
   color: var(--mc-text);
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.field::placeholder { color: #475569; }
+.field::placeholder { color: #94a3b8; }
 .field:focus {
-  border-color: rgba(34, 211, 238, 0.75);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.13);
-  background: rgba(2, 6, 23, 0.9);
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
 }
 .field[aria-invalid="true"] {
-  border-color: rgba(251, 113, 133, 0.9);
-  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12);
+  border-color: rgba(190, 18, 60, 0.7);
+  box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.1);
 }
 .label {
   display: block;
@@ -94,14 +117,14 @@ body {
   height: 0.72rem;
   border-radius: 9999px;
   flex: none;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.045);
+  box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.05);
 }
 .spinner {
   width: 1rem;
   height: 1rem;
   border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  border-top-color: #fff;
+  border: 2px solid rgba(15, 23, 42, 0.15);
+  border-top-color: #0284c7;
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -112,8 +135,8 @@ body {
   height: 22px;
   border-radius: 9999px;
   border: 2px solid var(--mc-accent);
-  background: rgba(34, 211, 238, 0.24);
-  box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.12), 0 0 28px rgba(34, 211, 238, 0.8);
+  background: rgba(2, 132, 199, 0.12);
+  box-shadow: 0 0 0 7px rgba(2, 132, 199, 0.12), 0 0 28px rgba(2, 132, 199, 0.45);
   animation: centerPulse 2s ease-in-out infinite;
 }
 @keyframes centerPulse {
@@ -121,43 +144,45 @@ body {
   50% { transform: scale(0.82); opacity: 0.72; }
 }
 .center-tooltip {
-  background: rgba(2, 6, 23, 0.92);
-  border: 1px solid rgba(34, 211, 238, 0.4);
-  color: #a5f3fc;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
   font-size: 10px;
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 6px;
   box-shadow: none;
 }
-.center-tooltip::before { border-top-color: rgba(34, 211, 238, 0.4); }
-#map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #0f172a; }
-.leaflet-container { font-family: inherit; background: #0f172a; }
-.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.78); }
+.center-tooltip::before { border-top-color: #cbd5e1; }
+#map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #e2e8f0; }
+.leaflet-container { font-family: inherit; background: #e2e8f0; }
+html[data-theme="dark"] #map,
+html[data-theme="dark"] .leaflet-container { background: #1e293b; }
+html[data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.72) contrast(1.05) saturate(0.75); }
 .leaflet-control-attribution {
-  background: rgba(2, 6, 23, 0.82) !important;
-  color: var(--mc-muted) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #64748b !important;
   font-size: 10px !important;
 }
-.leaflet-control-attribution a { color: var(--mc-accent) !important; }
+.leaflet-control-attribution a { color: #0284c7 !important; }
 .leaflet-bar a, .leaflet-bar a:hover {
-  background: #0f172a !important;
-  color: #e2e8f0 !important;
-  border-color: #334155 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }
 .leaflet-control-scale-line {
-  background: rgba(2, 6, 23, 0.72) !important;
-  color: #cbd5e1 !important;
-  border-color: #64748b !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #475569 !important;
+  border-color: #94a3b8 !important;
 }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
 }
-.ring-scroll { max-height: 38rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+.ring-scroll { max-height: 38rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 .ring-scroll::-webkit-scrollbar { width: 6px; }
-.ring-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+.ring-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 .ring-input { padding: 0.42rem 0.6rem; font-size: 0.78rem; }
 .btn {
   display: inline-flex;
@@ -171,23 +196,39 @@ body {
   cursor: pointer;
 }
 .btn-primary {
-  background: linear-gradient(135deg, #22d3ee, #a78bfa);
-  color: #020617;
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  color: #ffffff;
 }
 .btn-secondary {
-  background: rgba(34, 211, 238, 0.1);
-  border-color: rgba(34, 211, 238, 0.35);
-  color: #a5f3fc;
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
 }
 .btn-ghost {
   background: transparent;
-  border-color: var(--mc-border-strong);
-  color: var(--mc-text);
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 .btn-danger {
-  background: rgba(251, 113, 133, 0.1);
-  border-color: rgba(251, 113, 133, 0.35);
-  color: #fecdd3;
+  background: rgba(190, 18, 60, 0.08);
+  border-color: rgba(190, 18, 60, 0.35);
+  color: #be123c;
+}
+/* Ring circles draw their outline when they appear on the map. */
+.map-ring {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: map-ring-draw 600ms ease-out forwards;
+}
+@keyframes map-ring-draw {
+  to { stroke-dashoffset: 0; }
+}
+.card {
+  animation: card-in 500ms ease-out both;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 :focus-visible {
   outline: 2px solid var(--mc-focus);
@@ -203,37 +244,121 @@ body {
     min-width: 44px;
   }
 }
+
+/* Dark theme utility overrides (keeps markup simple while supporting the toggle). */
+html[data-theme="dark"] .text-slate-900 { color: #f1f5f9 !important; }
+html[data-theme="dark"] .text-slate-800 { color: #e2e8f0 !important; }
+html[data-theme="dark"] .text-slate-700 { color: #cbd5e1 !important; }
+html[data-theme="dark"] .text-slate-600 { color: #94a3b8 !important; }
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-slate-50 { background-color: #1e293b !important; }
+html[data-theme="dark"] .bg-white\/90 { background-color: rgba(15, 23, 42, 0.92) !important; }
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300 { border-color: #334155 !important; }
+html[data-theme="dark"] .text-cyan-800 { color: #a5f3fc !important; }
+html[data-theme="dark"] .text-cyan-700 { color: #67e8f9 !important; }
+html[data-theme="dark"] .text-violet-800,
+html[data-theme="dark"] .text-violet-700 { color: #c4b5fd !important; }
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-700 { color: #6ee7b7 !important; }
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-700 { color: #fcd34d !important; }
+html[data-theme="dark"] .text-rose-800,
+html[data-theme="dark"] .text-rose-700 { color: #fda4af !important; }
+html[data-theme="dark"] .bg-cyan-50 { background-color: rgba(34, 211, 238, 0.1) !important; }
+html[data-theme="dark"] .bg-violet-50 { background-color: rgba(167, 139, 250, 0.1) !important; }
+html[data-theme="dark"] .bg-emerald-50 { background-color: rgba(52, 211, 153, 0.1) !important; }
+html[data-theme="dark"] .bg-amber-50 { background-color: rgba(251, 191, 36, 0.1) !important; }
+html[data-theme="dark"] .bg-rose-50 { background-color: rgba(251, 113, 133, 0.1) !important; }
+html[data-theme="dark"] .border-cyan-200 { border-color: rgba(34, 211, 238, 0.3) !important; }
+html[data-theme="dark"] .border-violet-200 { border-color: rgba(167, 139, 250, 0.3) !important; }
+html[data-theme="dark"] .border-emerald-200 { border-color: rgba(52, 211, 153, 0.3) !important; }
+html[data-theme="dark"] .border-amber-200,
+html[data-theme="dark"] .border-amber-300 { border-color: rgba(251, 191, 36, 0.3) !important; }
+html[data-theme="dark"] .border-rose-300 { border-color: rgba(251, 113, 133, 0.35) !important; }
+html[data-theme="dark"] .hover\:bg-cyan-100:hover { background-color: rgba(34, 211, 238, 0.16) !important; }
+html[data-theme="dark"] .hover\:bg-violet-100:hover { background-color: rgba(167, 139, 250, 0.16) !important; }
+html[data-theme="dark"] .hover\:bg-rose-50:hover { background-color: rgba(251, 113, 133, 0.16) !important; }
+html[data-theme="dark"] .hover\:bg-cyan-50:hover { background-color: rgba(34, 211, 238, 0.16) !important; }
+html[data-theme="dark"] .hover\:text-cyan-800:hover,
+html[data-theme="dark"] .hover\:text-cyan-700:hover { color: #a5f3fc !important; }
+html[data-theme="dark"] .field { background: #0b1220; border-color: #334155; color: #e2e8f0; }
+.card,
+.panel,
+.field,
+.btn,
+header,
+footer { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+html[data-theme="dark"] .field::placeholder { color: #64748b; }
+html[data-theme="dark"] .btn-primary { color: #082f49; }
+html[data-theme="dark"] .btn-secondary { color: #a5f3fc; background: rgba(34,211,238,0.1); border-color: rgba(34,211,238,0.35); }
+html[data-theme="dark"] .btn-ghost { color: #e2e8f0; border-color: #334155; }
+.theme-toggle { min-width: 44px; min-height: 44px; }
+.theme-toggle-icon { transition: transform 220ms ease, opacity 180ms ease; }
+html[data-theme="dark"] .theme-toggle-icon-sun { transform: rotate(90deg) scale(0.5); opacity: 0; }
+html[data-theme="dark"] .theme-toggle-icon-moon { transform: rotate(0deg) scale(1); opacity: 1; }
+html[data-theme="light"] .theme-toggle-icon-sun { transform: rotate(0deg) scale(1); opacity: 1; }
+html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) scale(0.5); opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card,
+  .map-ring,
+  .center-marker span,
+  .spinner {
+    animation: none;
+  }
+  .card,
+  .panel,
+  .field,
+  .btn,
+  header,
+  footer,
+  .theme-toggle-icon {
+    transition: none !important;
+  }
+}
 </style>
+
 </head>
-<body class="min-h-screen text-slate-100 antialiased selection:bg-cyan-400/25">
+<body class="min-h-screen text-slate-900 antialiased selection:bg-cyan-50/25">
   <noscript>
     <div style="margin: 1rem auto; max-width: 56rem; padding: 0 1rem;">
-      <div style="border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 0.75rem; background: rgba(251, 191, 36, 0.1); padding: 1rem; color: #fde68a; font-size: 0.875rem; line-height: 1.6;">
+      <div style="border: 1px solid rgba(217, 119, 6, 0.3); border-radius: 0.75rem; background: rgba(251, 191, 36, 0.1); padding: 1rem; color: #92400e; font-size: 0.875rem; line-height: 1.6;">
         JavaScript is required for the interactive map, ring editor, and ZIP download. You can still generate exports by sending a JSON request directly to <code>POST /api/generate</code>.
       </div>
     </div>
   </noscript>
-  <header class="border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
+  <header class="border-b border-slate-200 bg-slate-100 backdrop-blur-xl">
     <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
       <div class="flex items-center gap-3">
-        <div class="grid h-11 w-11 flex-none place-items-center rounded-2xl border border-cyan-400/25 bg-cyan-400/10 shadow-glow">
+        <div class="grid h-11 w-11 flex-none place-items-center rounded-2xl border border-cyan-200 bg-cyan-50 shadow-sm">
           <svg viewBox="0 0 64 64" class="h-7 w-7" fill="none" aria-hidden="true">
-            <circle cx="32" cy="32" r="25" stroke="#22d3ee" stroke-width="2.5"/>
-            <circle cx="32" cy="32" r="16" stroke="#a78bfa" stroke-width="2.5"/>
-            <circle cx="32" cy="32" r="7" fill="#f472b6"/>
+            <circle cx="32" cy="32" r="25" stroke="#0284c7" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="16" stroke="#7c3aed" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="7" fill="#db2777"/>
             <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </div>
         <div>
-          <h1 class="text-lg font-semibold tracking-tight text-white sm:text-xl">MapCitation Studio</h1>
-          <p class="text-xs text-slate-400">Multi-circle Google My Maps citation generator</p>
+          <h1 class="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">MapCitation Studio</h1>
+          <p class="text-xs text-slate-600">Multi-circle Google My Maps citation generator</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-emerald-300">Zero API keys</span>
-        <span class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2.5 py-1 text-cyan-300">20,000 pins</span>
-        <span class="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-violet-300">1-click KML</span>
-        <span class="rounded-full border border-slate-500/20 bg-slate-500/10 px-2.5 py-1 text-slate-300">CSV backups</span>
+        <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">Zero API keys</span>
+        <span class="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-cyan-700">20,000 pins</span>
+        <span class="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-700">1-click KML</span>
+        <span class="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-slate-700">CSV backups</span>
+        <button id="theme-toggle" type="button" class="theme-toggle btn btn-secondary ml-auto inline-flex items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold" aria-pressed="false" aria-label="Switch to dark theme" title="Switch theme">
+          <span class="relative h-4 w-4 flex-none">
+            <svg class="theme-toggle-icon theme-toggle-icon-sun absolute inset-0 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke-linecap="round"/></svg>
+            <svg class="theme-toggle-icon theme-toggle-icon-moon absolute inset-0 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5 7 7 0 1 1-6-14.5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span id="theme-toggle-label">Dark mode</span>
+        </button>
       </div>
     </div>
   </header>
@@ -242,19 +367,19 @@ body {
     <div class="grid gap-6 lg:grid-cols-12">
       <section class="lg:col-span-7">
         <form id="citation-form" class="space-y-5" novalidate>
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-400">Step 1</p>
-                <h2 class="mt-1 text-base font-semibold text-white">Business NAP details</h2>
-                <p class="mt-1 text-xs text-slate-400">These details are embedded in every KML pin and CSV row.</p>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">Step 1</p>
+                <h2 class="mt-1 text-base font-semibold text-slate-900">Business NAP details</h2>
+                <p class="mt-1 text-xs text-slate-600">These details are embedded in every KML pin and CSV row.</p>
               </div>
-              <span class="hidden rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] font-semibold text-slate-400 sm:inline">NAP</span>
+              <span class="hidden rounded-lg border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 sm:inline">NAP</span>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="sm:col-span-2">
-                <label class="label" for="business_name">Business name <span class="text-rose-400">*</span></label>
+                <label class="label" for="business_name">Business name <span class="text-rose-700">*</span></label>
                 <input id="business_name" name="business_name" type="text" class="field" required maxlength="120"
                        autocomplete="organization" placeholder="Acme Emergency Plumbing">
               </div>
@@ -262,7 +387,7 @@ body {
                 <label class="label" for="address">Address</label>
                 <input id="address" name="address" type="text" class="field" maxlength="240"
                        autocomplete="street-address" placeholder="123 Main Street, City, ST 00000">
-                <p class="mt-1.5 text-[11px] text-slate-500">Used in pin text only; addresses are not geocoded. Set the map center in Step 3.</p>
+                <p class="mt-1.5 text-[11px] text-slate-600">Used in pin text only; addresses are not geocoded. Set the map center in Step 3.</p>
               </div>
               <div>
                 <label class="label" for="phone">Phone</label>
@@ -278,16 +403,16 @@ body {
                 <label class="label" for="gmb_url">GMB / CID URL</label>
                 <input id="gmb_url" name="gmb_url" type="text" class="field" maxlength="500"
                        inputmode="url" placeholder="https://maps.google.com/?cid=... or Google Business Profile link">
-                <p id="gmb-url-status" class="mt-1.5 text-[11px] text-slate-500" aria-live="polite">Optional Business Profile/CID link embedded in pins. Pasting a Google My Maps link here moves it to the center field and sets the map center.</p>
+                <p id="gmb-url-status" class="mt-1.5 text-[11px] text-slate-600" aria-live="polite">Optional Business Profile/CID link embedded in pins. Pasting a Google My Maps link here moves it to the center field and sets the map center.</p>
               </div>
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5">
-              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-400">Step 2</p>
-              <h2 class="mt-1 text-base font-semibold text-white">Citation content</h2>
-              <p class="mt-1 text-xs text-slate-400">Keywords are balanced across pins. Use <code class="rounded bg-slate-800 px-1 py-0.5 text-[11px] text-cyan-300">{keyword}</code> in the description to spin unique copy.</p>
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-700">Step 2</p>
+              <h2 class="mt-1 text-base font-semibold text-slate-900">Citation content</h2>
+              <p class="mt-1 text-xs text-slate-600">Keywords are balanced across pins. Use <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-cyan-700">{keyword}</code> in the description to spin unique copy.</p>
             </div>
 
             <div class="space-y-4">
@@ -295,32 +420,32 @@ body {
                 <label class="label" for="keywords">Comma-separated keywords</label>
                 <input id="keywords" name="keywords" type="text" class="field" maxlength="2000"
                        placeholder="emergency plumber, drain cleaning, water heater repair, 24 hour plumber">
-                <p class="mt-1.5 text-[11px] text-slate-500">Each pin receives one keyword, balanced evenly and shuffled across the export. Duplicates are removed automatically. Up to 30 keywords.</p>
+                <p class="mt-1.5 text-[11px] text-slate-600">Each pin receives one keyword, balanced evenly and shuffled across the export. Duplicates are removed automatically. Up to 30 keywords.</p>
               </div>
               <div>
                 <label class="label" for="description">Spin description</label>
                 <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000"
                           placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with licensed technicians. Call {phone} or visit {website}."></textarea>
-                <p class="mt-1.5 text-[11px] text-slate-500">Supported placeholders: <span class="text-slate-400">{keyword}</span>, <span class="text-slate-400">{business_name}</span>, <span class="text-slate-400">{address}</span>, <span class="text-slate-400">{phone}</span>, <span class="text-slate-400">{website}</span>, <span class="text-slate-400">{gmb_url}</span>, <span class="text-slate-400">{center_lat}</span>, <span class="text-slate-400">{center_lng}</span>. Leave blank for an automatic NAP description.</p>
+                <p class="mt-1.5 text-[11px] text-slate-600">Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{address}</span>, <span class="text-slate-600">{phone}</span>, <span class="text-slate-600">{website}</span>, <span class="text-slate-600">{gmb_url}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>. Leave blank for an automatic NAP description.</p>
               </div>
-              <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="rounded-xl border border-slate-200 bg-slate-100 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Live citation preview</p>
-                  <span id="keyword-summary" class="text-[10px] font-medium text-cyan-300"></span>
+                  <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">Live citation preview</p>
+                  <span id="keyword-summary" class="text-[10px] font-medium text-cyan-700"></span>
                 </div>
-                <p id="description-preview" class="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200" aria-live="polite"></p>
+                <p id="description-preview" class="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-800" aria-live="polite"></p>
                 <div id="keyword-chips" class="mt-2.5 flex flex-wrap gap-1.5"></div>
-                <p id="description-preview-warning" class="mt-2 hidden text-[11px] leading-relaxed text-amber-300" aria-live="polite"></p>
-                <p class="mt-2 text-[10px] text-slate-500">Example uses the first keyword and your current center coordinates (6 decimals); each exported pin gets its own keyword.</p>
+                <p id="description-preview-warning" class="mt-2 hidden text-[11px] leading-relaxed text-amber-700" aria-live="polite"></p>
+                <p class="mt-2 text-[10px] text-slate-600">Example uses the first keyword and your current center coordinates (6 decimals); each exported pin gets its own keyword.</p>
               </div>
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5">
-              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-400">Step 3</p>
-              <h2 class="mt-1 text-base font-semibold text-white">Center location</h2>
-              <p class="mt-1 text-xs text-slate-400">Paste a Google My Maps link, Google Maps link, or coordinates, or click the map. The center marker is shown before export.</p>
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Step 3</p>
+              <h2 class="mt-1 text-base font-semibold text-slate-900">Center location</h2>
+              <p class="mt-1 text-xs text-slate-600">Paste a Google My Maps link, Google Maps link, or coordinates, or click the map. The center marker is shown before export.</p>
             </div>
 
             <div class="space-y-4">
@@ -330,21 +455,21 @@ body {
                   <input id="paste_coords" name="map_url" type="text" class="field flex-1" maxlength="500"
                          placeholder="https://www.google.com/maps/d/...&ll=39.769659,-86.15861 or 39.769659, -86.15861">
                   <button id="parse-coords" type="button"
-                          class="btn btn-primary flex-none rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                          class="btn btn-primary flex-none">
                     Use
                   </button>
                 </div>
-                <p id="paste-status" class="mt-1.5 text-[11px] text-slate-500" aria-live="polite">Paste a Google My Maps link (its <span class="font-mono text-slate-400">ll=lat,lng</span> value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as <span class="text-slate-400">39.769659, -86.15861</span>.</p>
+                <p id="paste-status" class="mt-1.5 text-[11px] text-slate-600" aria-live="polite">Paste a Google My Maps link (its <span class="font-mono text-slate-600">ll=lat,lng</span> value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as <span class="text-slate-600">39.769659, -86.15861</span>.</p>
               </div>
 
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label class="label" for="center_lat">Center latitude <span class="text-rose-400">*</span></label>
+                  <label class="label" for="center_lat">Center latitude <span class="text-rose-700">*</span></label>
                   <input id="center_lat" name="center_lat" type="number" class="field" required
                          step="any" min="-90" max="90" placeholder="39.769659" inputmode="decimal" autocomplete="off">
                 </div>
                 <div>
-                  <label class="label" for="center_lng">Center longitude <span class="text-rose-400">*</span></label>
+                  <label class="label" for="center_lng">Center longitude <span class="text-rose-700">*</span></label>
                   <input id="center_lng" name="center_lng" type="number" class="field" required
                          step="any" min="-180" max="180" placeholder="-86.15861" inputmode="decimal" autocomplete="off">
                 </div>
@@ -352,9 +477,9 @@ body {
               <div class="flex flex-wrap gap-2">
                 <button id="reset-center" type="button" class="btn btn-secondary">Reset center</button>
               </div>
-              <p class="text-[11px] text-slate-500">No default city is used and addresses are not geocoded. If a link has no usable coordinates, enter latitude and longitude explicitly or click the map.</p>
-              <div class="flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/50 px-3 py-2 text-[11px] text-slate-400">
-                <svg viewBox="0 0 24 24" class="h-4 w-4 flex-none text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <p class="text-[11px] text-slate-600">No default city is used and addresses are not geocoded. If a link has no usable coordinates, enter latitude and longitude explicitly or click the map.</p>
+              <div class="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 flex-none text-cyan-700" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z" stroke-linecap="round" stroke-linejoin="round"/>
                   <circle cx="12" cy="10" r="2.5"/>
                 </svg>
@@ -363,20 +488,20 @@ body {
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">Step 4</p>
-                <h2 class="mt-1 text-base font-semibold text-white">Concentric rings</h2>
-                <p class="mt-1 text-xs text-slate-400">Each ring uses its outer radius as the pin circle. Each non-empty ring gets its own layer(s): max 2,000 pins per layer, 10 layers, 20,000 pins.</p>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700">Step 4</p>
+                <h2 class="mt-1 text-base font-semibold text-slate-900">Concentric rings</h2>
+                <p class="mt-1 text-xs text-slate-600">Each ring uses its outer radius as the pin circle. Each non-empty ring gets its own layer(s): max 2,000 pins per layer, 10 layers, 20,000 pins.</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button id="preset-15k" type="button"
-                        class="btn btn-secondary rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                        class="btn btn-secondary rounded-lg">
                   15,000 / 4 rings
                 </button>
                 <button id="preset-20k" type="button"
-                        class="btn btn-secondary rounded-lg border border-violet-400/25 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-400/20 focus:outline-none focus:ring-2 focus:ring-violet-400/30">
+                        class="btn btn-secondary rounded-lg">
                   20,000 / 5 rings
                 </button>
               </div>
@@ -385,7 +510,7 @@ body {
             <div id="rings" class="ring-scroll mt-4 space-y-2.5 pr-1"></div>
 
             <button id="add-ring" type="button"
-                    class="btn btn-secondary mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950/40 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/5 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                    class="btn btn-secondary mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
               </svg>
@@ -393,25 +518,25 @@ body {
             </button>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Ready to build</p>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600">Ready to build</p>
                 <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-white">15,000</span>
-                  <span class="text-sm text-slate-400">pins</span>
+                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-slate-900">15,000</span>
+                  <span class="text-sm text-slate-600">pins</span>
                   <span class="text-slate-600">/</span>
-                  <span id="total-layers" class="text-sm font-semibold text-cyan-300">8 layers</span>
+                  <span id="total-layers" class="text-sm font-semibold text-cyan-700">8 layers</span>
                   <span class="text-slate-600">/</span>
-                  <span id="ring-count" class="text-sm text-slate-400">4 rings</span>
+                  <span id="ring-count" class="text-sm text-slate-600">4 rings</span>
                 </div>
-                <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-800">
-                  <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all duration-300" style="width: 75%"></div>
+                <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-100">
+                  <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-violet-500 to-violet-500 transition-all duration-300" style="width: 75%"></div>
                 </div>
-                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500" aria-live="polite">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
+                <p id="summary-warning" class="mt-2 text-[11px] text-slate-600" aria-live="polite">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
               </div>
               <button id="generate-btn" type="submit"
-                      class="btn btn-primary group flex w-full flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+                      class="btn btn-primary group flex w-full flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold sm:w-auto">
                 <svg id="btn-icon" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -419,11 +544,11 @@ body {
                 <span id="btn-label">Generate ZIP</span>
               </button>
             </div>
-            <div class="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/90">
-              <strong class="font-semibold text-amber-100">Planning/test points only:</strong> every generated pin is a synthetic proximity/citation planning point around your selected center. These pins are not real business locations or Google Business Profiles. Do not create fake listings.
+            <div class="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+              <strong class="font-semibold text-amber-900">Planning/test points only:</strong> every generated pin is a synthetic proximity/citation planning point around your selected center. These pins are not real business locations or Google Business Profiles. Do not create fake listings.
             </div>
             <div id="status" class="mt-4 hidden rounded-xl border p-3.5 text-xs leading-relaxed" role="status" aria-live="polite"></div>
-            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500">
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-600">
               <span>KML folders: max 2,000 pins, grouped by ring</span>
               <span>Layers: max 10</span>
               <span>ZIP: KML + CSV + guide</span>
@@ -434,59 +559,59 @@ body {
 
       <aside class="lg:col-span-5">
         <div class="sticky top-6 space-y-4">
-          <div class="card panel overflow-hidden rounded-2xl shadow-2xl shadow-black/20">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+          <div class="card panel overflow-hidden rounded-2xl shadow-md shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div class="flex items-center gap-2">
                 <span class="relative flex h-2 w-2">
-                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
-                  <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span>
+                  <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-600"></span>
                 </span>
-                <p class="text-xs font-semibold text-slate-200">Live map preview</p>
+                <p class="text-xs font-semibold text-slate-800">Live map preview</p>
               </div>
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <button id="preview-pins" type="button" aria-pressed="false"
-                        class="btn btn-secondary rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:cursor-wait disabled:opacity-60">
+                        class="btn btn-secondary rounded-lg">
                   Preview pins
                 </button>
                 <button id="fit-map" type="button"
-                        class="btn btn-secondary rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                        class="btn btn-secondary rounded-lg">
                   Fit rings
                 </button>
               </div>
             </div>
             <div class="relative p-2">
               <div id="map" role="application" tabindex="0" aria-roledescription="Map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
-              <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-white/10 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-300 shadow-lg backdrop-blur" aria-live="polite">
+              <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-700 shadow-sm backdrop-blur" aria-live="polite">
                 No center selected — paste a My Maps link, enter coordinates, or click the map
               </div>
             </div>
-            <div class="border-t border-white/10 px-4 py-3">
+            <div class="border-t border-slate-200 px-4 py-3">
               <div class="mb-2 flex items-center justify-between gap-2">
-                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Ring legend</p>
-                <p id="center-display" class="font-mono text-[10px] text-slate-400" aria-live="polite">No center selected</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">Ring legend</p>
+                <p id="center-display" class="font-mono text-[10px] text-slate-600" aria-live="polite">No center selected</p>
               </div>
-              <div id="preview-summary" class="mb-2 hidden rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90" role="status" aria-live="polite"></div>
+              <div id="preview-summary" class="mb-2 hidden rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-800" role="status" aria-live="polite"></div>
               <div id="map-legend" class="space-y-1.5"></div>
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20">
+          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm">
             <div class="flex items-center gap-2">
-              <div class="grid h-8 w-8 place-items-center rounded-lg border border-cyan-400/20 bg-cyan-400/10">
-                <svg viewBox="0 0 24 24" class="h-4 w-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <div class="grid h-8 w-8 place-items-center rounded-lg border border-cyan-200 bg-cyan-50">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 text-cyan-700" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/>
                 </svg>
               </div>
-              <h2 class="text-sm font-semibold text-white">How the export works</h2>
+              <h2 class="text-sm font-semibold text-slate-900">How the export works</h2>
             </div>
-            <ol class="mt-3 space-y-2.5 text-xs text-slate-400">
-              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">1</span><span>Each ring uses its outer radius as the pin circle; pins are evenly spaced around that circle.</span></li>
-              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">2</span><span>Pins are grouped by distance ring and split into KML folders of at most 2,000 pins; layers never mix rings and each layer gets a distinct paddle icon.</span></li>
-              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">3</span><span>Upload <span class="font-mono text-[10px] text-slate-300">MASTER_UPLOAD_THIS_FILE.kml</span> once at google.com/maps/d/ and every layer imports together.</span></li>
-              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">4</span><span>The ZIP also includes per-layer CSV backups and a step-by-step upload guide.</span></li>
+            <ol class="mt-3 space-y-2.5 text-xs text-slate-600">
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-cyan-700">1</span><span>Each ring uses its outer radius as the pin circle; pins are evenly spaced around that circle.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-cyan-700">2</span><span>Pins are grouped by distance ring and split into KML folders of at most 2,000 pins; layers never mix rings and each layer gets a distinct paddle icon.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-cyan-700">3</span><span>Upload <span class="font-mono text-[10px] text-slate-700">MASTER_UPLOAD_THIS_FILE.kml</span> once at google.com/maps/d/ and every layer imports together.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-cyan-700">4</span><span>The ZIP also includes per-layer CSV backups and a step-by-step upload guide.</span></li>
             </ol>
-            <div class="mt-4 rounded-xl border border-amber-400/15 bg-amber-400/5 px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/80">
-              <strong class="font-semibold text-amber-200">Limits:</strong> Google My Maps supports 10 layers and 20,000 pins per map. This generator keeps every export inside that ceiling.
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+              <strong class="font-semibold text-amber-800">Limits:</strong> Google My Maps supports 10 layers and 20,000 pins per map. This generator keeps every export inside that ceiling.
             </div>
           </div>
         </div>
@@ -495,8 +620,8 @@ body {
     </div>
   </main>
 
-  <footer class="mt-8 border-t border-white/10 bg-slate-950/60">
-    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-[11px] text-slate-500 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+  <footer class="mt-8 border-t border-slate-200 bg-slate-100">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-[11px] text-slate-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
       <p>MapCitation Studio - zero-cost, zero-API-key citation exports. Not affiliated with Google.</p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span>Leaflet + OpenStreetMap tiles</span>
@@ -522,14 +647,14 @@ body {
       const MAX_KEYWORDS_TEXT_LENGTH = 2000;
       const NEUTRAL_MAP_VIEW = { lat: 20, lng: 0, zoom: 2 };
       const PLACEHOLDER_DEFAULT_URL = 'Paste a Google My Maps link (its ll=lat,lng value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as 39.769659, -86.15861.';
-      const RING_COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#60a5fa', '#c084fc', '#f97316', '#4ade80'];
+      const RING_COLORS = ['#0284c7', '#7c3aed', '#db2777', '#d97706', '#059669', '#e11d48', '#2563eb', '#9333ea', '#ea580c', '#16a34a'];
       const PRESET_RADII = {
         4: [[0, 1.5], [1.5, 4], [4, 8], [8, 15]],
         5: [[0, 1.5], [1.5, 4], [4, 8], [8, 12], [12, 18]]
       };
       const PLACEHOLDER_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
-      const PREVIEW_SUMMARY_CLASS = 'mb-2 rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90';
-      const PREVIEW_ERROR_CLASS = 'mb-2 rounded-lg border border-rose-400/30 bg-rose-400/10 px-2.5 py-2 text-[10px] leading-relaxed text-rose-200';
+      const PREVIEW_SUMMARY_CLASS = 'mb-2 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-800';
+      const PREVIEW_ERROR_CLASS = 'mb-2 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-2 text-[10px] leading-relaxed text-rose-800';
 
       const $ = (id) => document.getElementById(id);
       const fmt = (value) => Number(value || 0).toLocaleString('en-US');
@@ -697,12 +822,12 @@ body {
         if (!template && !businessName) {
           rendered = { text: '', unknown: [] };
           preview.textContent = 'Enter a business name to preview the automatic NAP description.';
-          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed italic text-slate-500';
+          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed italic text-slate-600';
         } else {
           if (!template) template = defaultDescriptionTemplate(context);
           rendered = renderDescriptionTemplate(template, context);
           preview.textContent = rendered.text;
-          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200';
+          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-800';
         }
 
         const total = totalPinCount();
@@ -713,16 +838,16 @@ body {
 
         const chips = $('keyword-chips');
         if (!quotas.length) {
-          chips.innerHTML = '<span class="text-[10px] text-slate-500">Add at least one pin to preview keyword distribution.</span>';
+          chips.innerHTML = '<span class="text-[10px] text-slate-600">Add at least one pin to preview keyword distribution.</span>';
         } else {
           const shown = quotas.slice(0, 6);
           chips.innerHTML = shown.map(function (item) {
-            return '<span class="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[10px] text-slate-300">' +
+            return '<span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700">' +
               escapeHtml(item.keyword) +
-              ' <span class="text-slate-500">&times; ' + fmt(item.count) + '</span>' +
+              ' <span class="text-slate-600">&times; ' + fmt(item.count) + '</span>' +
               '</span>';
           }).join('') + (quotas.length > 6
-            ? '<span class="self-center text-[10px] text-slate-500">+' + (quotas.length - 6) + ' more</span>'
+            ? '<span class="self-center text-[10px] text-slate-600">+' + (quotas.length - 6) + ' more</span>'
             : '');
         }
 
@@ -835,11 +960,11 @@ body {
         setFieldInvalid(input, false);
         if (!center) return;
         if (sameCenter(parsed, center)) {
-          status.className = 'mt-1.5 text-[11px] text-emerald-300';
+          status.className = 'mt-1.5 text-[11px] text-emerald-700';
           status.innerHTML = 'Center matches the Google My Maps <span class="font-mono">ll=</span> value: <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span>';
           return;
         }
-        status.className = 'mt-1.5 text-[11px] text-amber-300';
+        status.className = 'mt-1.5 text-[11px] text-amber-700';
         status.textContent = 'Center was edited manually; the coordinates below will be used instead of the pasted link center (' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + ').';
       }
 
@@ -948,9 +1073,8 @@ body {
         const center = readCenter();
         if (!center) return;
         rings.forEach(function (ring, index) {
-          const min = Number(ring.min);
           const max = Number(ring.max);
-          if (!Number.isFinite(min) || !Number.isFinite(max) || max <= 0 || max <= min) return;
+          if (!Number.isFinite(max) || max <= 0) return;
           const color = RING_COLORS[index % RING_COLORS.length];
           const outer = L.circle([center.lat, center.lng], {
             radius: max * 1000,
@@ -958,10 +1082,15 @@ body {
             weight: 2,
             opacity: 0.9,
             fillColor: color,
-            fillOpacity: 0.055,
+            fillOpacity: 0.08,
             interactive: false
           }).addTo(map);
           ringLayers.push(outer);
+          const ringPath = outer.getElement();
+          if (ringPath) {
+            ringPath.setAttribute('pathLength', '100');
+            ringPath.classList.add('map-ring');
+          }
         });
       }
 
@@ -1026,13 +1155,13 @@ body {
         const container = document.createElement('div');
         container.className = 'space-y-1 text-xs';
         const title = document.createElement('p');
-        title.className = 'font-semibold text-slate-100';
+        title.className = 'font-semibold text-slate-900';
         title.textContent = pin.keyword || 'Citation pin';
         const ring = document.createElement('p');
-        ring.className = 'text-slate-400';
+        ring.className = 'text-slate-600';
         ring.textContent = pin.ring_name || ('Ring ' + pin.ring);
         const coords = document.createElement('p');
-        coords.className = 'font-mono text-[10px] text-cyan-300';
+        coords.className = 'font-mono text-[10px] text-cyan-700';
         coords.textContent = Number(pin.lat).toFixed(6) + ', ' + Number(pin.lng).toFixed(6);
         container.appendChild(title);
         container.appendChild(ring);
@@ -1130,27 +1259,24 @@ body {
         container.innerHTML = rings.map(function (ring, index) {
           const color = RING_COLORS[index % RING_COLORS.length];
           const disabled = rings.length === 1;
-          const minValue = Number.isFinite(Number(ring.min)) ? Number(ring.min) : '';
           const maxValue = Number.isFinite(Number(ring.max)) ? Number(ring.max) : '';
           const countValue = Number.isFinite(Number(ring.count)) ? Number(ring.count) : '';
           return '' +
-            '<div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3" data-ring-index="' + index + '">' +
+            '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3" data-ring-index="' + index + '">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<div class="flex min-w-0 items-center gap-2">' +
                   '<span class="ring-dot" style="background:' + color + '"></span>' +
-                  '<span class="truncate text-[11px] font-bold uppercase tracking-wider text-slate-300">Ring ' + (index + 1) + '</span>' +
+                  '<span class="truncate text-[11px] font-bold uppercase tracking-wider text-slate-700">Ring ' + (index + 1) + '</span>' +
                 '</div>' +
                 '<button type="button" data-action="remove-ring" data-index="' + index + '" aria-label="Remove ring ' + (index + 1) + '" ' + (disabled ? 'disabled ' : '') +
-                  'class="btn btn-ghost rounded-lg p-1.5 text-slate-500 transition ' + (disabled ? 'cursor-not-allowed opacity-30' : 'hover:bg-rose-400/10 hover:text-rose-300') + ' focus:outline-none focus:ring-2 focus:ring-rose-400/30">' +
+                  'class="btn btn-ghost rounded-lg p-1.5 text-slate-600 transition ' + (disabled ? 'cursor-not-allowed opacity-30' : 'hover:bg-rose-50 hover:text-rose-700') + ' focus:outline-none focus:ring-2 focus:ring-rose-600">' +
                   '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13M10 11v6M14 11v6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
                 '</button>' +
               '</div>' +
-              '<div class="mt-2 grid grid-cols-3 gap-2">' +
-                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Inner km</span>' +
-                  '<input type="number" data-field="min" value="' + minValue + '" step="0.1" min="0" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' inner radius in kilometres"></label>' +
-                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Outer radius (pin circle)</span>' +
-                  '<input type="number" data-field="max" value="' + maxValue + '" step="0.1" min="0.1" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' outer radius in kilometres"></label>' +
-                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Pins</span>' +
+              '<div class="mt-2 grid grid-cols-2 gap-2">' +
+                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-600">Radius (pin circle)</span>' +
+                  '<input type="number" data-field="max" value="' + maxValue + '" step="0.1" min="0.1" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' radius in kilometres"></label>' +
+                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-600">Pins</span>' +
                   '<input type="number" data-field="count" value="' + countValue + '" step="1" min="0" max="20000" inputmode="numeric" class="field ring-input" aria-label="Ring ' + (index + 1) + ' pin count"></label>' +
               '</div>' +
             '</div>';
@@ -1161,15 +1287,14 @@ body {
         const legend = $('map-legend');
         legend.innerHTML = rings.map(function (ring, index) {
           const color = RING_COLORS[index % RING_COLORS.length];
-          const min = Number(ring.min);
           const max = Number(ring.max);
           const count = Number(ring.count);
           const range = (Number.isFinite(max) ? fmt(max) : '?') + ' km circle';
           return '<div class="flex items-center gap-2 text-[11px]">' +
             '<span class="ring-dot" style="background:' + color + '"></span>' +
-            '<span class="font-medium text-slate-300">Ring ' + (index + 1) + '</span>' +
-            '<span class="text-slate-500">' + range + '</span>' +
-            '<span class="ml-auto font-mono text-slate-400">' + (Number.isFinite(count) ? fmt(count) : '?') + '</span>' +
+            '<span class="font-medium text-slate-700">Ring ' + (index + 1) + '</span>' +
+            '<span class="text-slate-600">' + range + '</span>' +
+            '<span class="ml-auto font-mono text-slate-600">' + (Number.isFinite(count) ? fmt(count) : '?') + '</span>' +
             '</div>';
         }).join('');
       }
@@ -1196,10 +1321,9 @@ body {
         } else {
           for (let index = 0; index < rings.length; index += 1) {
             const ring = rings[index];
-            const min = Number(ring.min);
             const max = Number(ring.max);
             const count = Number(ring.count);
-            if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(count) || !Number.isInteger(count) || min < 0 || max <= min || max > 20000 || count < 0) {
+            if (!Number.isFinite(max) || max <= 0 || max > 20000 || !Number.isFinite(count) || !Number.isInteger(count) || count < 0) {
               message = 'Ring ' + (index + 1) + ' needs a valid radius (0-20,000 km) and whole-number pin count.';
               invalid = true;
               break;
@@ -1208,17 +1332,15 @@ body {
         }
         const warning = $('summary-warning');
         warning.textContent = message;
-        warning.className = 'mt-2 text-[11px] ' + (invalid ? 'text-rose-300' : 'text-slate-500');
+        warning.className = 'mt-2 text-[11px] ' + (invalid ? 'text-rose-700' : 'text-slate-600');
 
         document.querySelectorAll('[data-ring-index]').forEach(function (row) {
           const index = Number(row.dataset.ringIndex);
           const ring = rings[index];
           if (!ring) return;
-          const min = Number(ring.min);
           const max = Number(ring.max);
           const count = Number(ring.count);
-          setFieldInvalid(row.querySelector('[data-field="min"]'), !Number.isFinite(min) || min < 0);
-          setFieldInvalid(row.querySelector('[data-field="max"]'), !Number.isFinite(max) || max <= min || max > 20000);
+          setFieldInvalid(row.querySelector('[data-field="max"]'), !Number.isFinite(max) || max <= 0 || max > 20000);
           setFieldInvalid(row.querySelector('[data-field="count"]'), !Number.isFinite(count) || !Number.isInteger(count) || count < 0);
         });
         updateCitationPreview();
@@ -1227,9 +1349,9 @@ body {
       function showStatus(type, html) {
         const el = $('status');
         const styles = {
-          error: 'border-rose-400/30 bg-rose-400/10 text-rose-200',
-          success: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
-          info: 'border-cyan-400/25 bg-cyan-400/10 text-cyan-100'
+          error: 'border-rose-300 bg-rose-50 text-rose-800',
+          success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+          info: 'border-cyan-200 bg-cyan-50 text-cyan-800'
         };
         el.className = 'mt-4 rounded-xl border p-3.5 text-xs leading-relaxed ' + (styles[type] || styles.info);
         el.innerHTML = html;
@@ -1338,13 +1460,13 @@ body {
         const input = $('paste_coords');
         const value = String(input.value || '').trim();
         if (!value) {
-          status.className = 'mt-1.5 text-[11px] text-slate-500';
-          status.innerHTML = 'Paste a Google My Maps link (its <span class="font-mono text-slate-400">ll=lat,lng</span> value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as <span class="text-slate-400">39.769659, -86.15861</span>.';
+          status.className = 'mt-1.5 text-[11px] text-slate-600';
+          status.innerHTML = 'Paste a Google My Maps link (its <span class="font-mono text-slate-600">ll=lat,lng</span> value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as <span class="text-slate-600">39.769659, -86.15861</span>.';
           setFieldInvalid(input, false);
           return false;
         }
         if (isShortMapsLink(value)) {
-          status.className = 'mt-1.5 text-[11px] text-amber-300';
+          status.className = 'mt-1.5 text-[11px] text-amber-700';
           status.textContent = 'Short Google Maps links cannot be read in the browser. Open the link, then copy the full URL or the "lat, lng" coordinates from the address bar.';
           setFieldInvalid(input, Boolean(force));
           return false;
@@ -1353,7 +1475,7 @@ body {
         if (parsed) {
           setFieldInvalid(input, false);
           setCenter(parsed.lat, parsed.lng, { pan: true, fit: true, source: 'url' });
-          status.className = 'mt-1.5 text-[11px] text-emerald-300';
+          status.className = 'mt-1.5 text-[11px] text-emerald-700';
           if (parsed.source === 'll') {
             status.innerHTML = 'Parsed <span class="font-mono">ll=</span> center from the Google My Maps link (map ID ignored): <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span>';
           } else {
@@ -1364,23 +1486,23 @@ body {
         if (isGoogleMyMapsUrl(value)) {
           const center = readCenter();
           if (center && centerSource !== 'url') {
-            status.className = 'mt-1.5 text-[11px] text-amber-300';
+            status.className = 'mt-1.5 text-[11px] text-amber-700';
             status.textContent = 'This Google My Maps link has no usable ll=latitude,longitude value. Using the explicitly entered center coordinates: ' + center.lat.toFixed(6) + ', ' + center.lng.toFixed(6) + '.';
             setFieldInvalid(input, false);
           } else {
             if (force || centerSource === 'url') clearCenterSelection();
-            status.className = 'mt-1.5 text-[11px] text-rose-300';
+            status.className = 'mt-1.5 text-[11px] text-rose-700';
             status.textContent = 'This Google My Maps link has no usable ll=latitude,longitude center. Enter latitude and longitude below or click the map (addresses are not geocoded).';
             setFieldInvalid(input, Boolean(force));
           }
           return false;
         }
         if (force) {
-          status.className = 'mt-1.5 text-[11px] text-rose-300';
+          status.className = 'mt-1.5 text-[11px] text-rose-700';
           status.textContent = 'Could not find a valid "lat, lng" pair in that value. Latitude must be -90 to 90 and longitude -180 to 180.';
           setFieldInvalid(input, true);
         } else {
-          status.className = 'mt-1.5 text-[11px] text-slate-500';
+          status.className = 'mt-1.5 text-[11px] text-slate-600';
           status.textContent = 'Waiting for a valid "lat, lng" pair or full Google Maps URL...';
           setFieldInvalid(input, false);
         }
@@ -1393,14 +1515,14 @@ body {
         const value = input.value.trim();
         if (!status) return;
         if (!isGoogleMyMapsUrl(value)) {
-          status.className = 'mt-1.5 text-[11px] text-slate-500';
+          status.className = 'mt-1.5 text-[11px] text-slate-600';
           status.textContent = 'Optional Business Profile/CID link embedded in pins. Pasting a Google My Maps link here moves it to the center field and sets the map center.';
           setFieldInvalid(input, false);
           return;
         }
         const parsed = parseCoordinates(value);
         if (!parsed) {
-          status.className = 'mt-1.5 text-[11px] text-rose-300';
+          status.className = 'mt-1.5 text-[11px] text-rose-700';
           status.textContent = 'This Google My Maps link has no usable ll=latitude,longitude center. Enter center coordinates in Step 3 or click the map.';
           setFieldInvalid(input, false);
           return;
@@ -1414,10 +1536,10 @@ body {
         setCenter(parsed.lat, parsed.lng, { pan: true, fit: true, source: 'url' });
         const pasteStatus = $('paste-status');
         if (pasteStatus) {
-          pasteStatus.className = 'mt-1.5 text-[11px] text-emerald-300';
+          pasteStatus.className = 'mt-1.5 text-[11px] text-emerald-700';
           pasteStatus.innerHTML = 'Parsed <span class="font-mono">ll=</span> center from the Google My Maps link (map ID ignored): <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span>';
         }
-        status.className = 'mt-1.5 text-[11px] text-emerald-300';
+        status.className = 'mt-1.5 text-[11px] text-emerald-700';
         status.textContent = 'Moved this Google My Maps link to Step 3 and set the center to ' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + ' from ll=.';
         invalidatePreview();
         updateCitationPreview();
@@ -1476,21 +1598,14 @@ body {
         let total = 0;
         for (let index = 0; index < rings.length; index += 1) {
           const ring = rings[index];
-          const min = Number(ring.min);
           const max = Number(ring.max);
           const count = Number(ring.count);
           const row = document.querySelector('[data-ring-index="' + index + '"]');
           const ringField = function (field) {
             return row ? row.querySelector('[data-field="' + field + '"]') : null;
           };
-          if (!Number.isFinite(min) || !Number.isFinite(max)) {
-            return { message: 'Ring ' + (index + 1) + ': enter numeric inner and outer radii.', focus: ringField('min') };
-          }
-          if (min < 0) {
-            return { message: 'Ring ' + (index + 1) + ': inner radius cannot be negative.', focus: ringField('min') };
-          }
-          if (max <= min) {
-            return { message: 'Ring ' + (index + 1) + ': outer radius must be greater than inner radius.', focus: ringField('max') };
+          if (!Number.isFinite(max) || max <= 0) {
+            return { message: 'Ring ' + (index + 1) + ': enter a valid radius (greater than 0).', focus: ringField('max') };
           }
           if (max > 20000) {
             return { message: 'Ring ' + (index + 1) + ': outer radius must be 20,000 km or less.', focus: ringField('max') };
@@ -1603,11 +1718,11 @@ body {
           const generatedLng = response.headers.get('x-center-lng') || Number(payload.center_lng).toFixed(6);
           showStatus('success',
             '<div class="flex items-start gap-2.5">' +
-              '<svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 flex-none text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+              '<svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 flex-none text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
               '<div>' +
-                '<p class="font-semibold text-emerald-100">ZIP downloaded: ' + escapeHtml(filename) + '</p>' +
+                '<p class="font-semibold text-emerald-900">ZIP downloaded: ' + escapeHtml(filename) + '</p>' +
                 '<p class="mt-1">' + escapeHtml(fmt(generatedPins)) + ' pins across ' + escapeHtml(layerLabel(generatedLayers)) + ' (' + formatBytes(blob.size) + ') centered on <span class="font-mono">' + escapeHtml(generatedLat) + ', ' + escapeHtml(generatedLng) + '</span>.</p>' +
-                '<p class="mt-1 text-emerald-200/80">Upload <span class="font-mono text-emerald-100">MASTER_UPLOAD_THIS_FILE.kml</span> from the ZIP to <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener" class="font-semibold underline decoration-emerald-400/40 underline-offset-2 hover:text-white">Google My Maps</a>. CSV backups and the upload guide are inside the ZIP. Pins are planning/test points, not real business locations.</p>' +
+                '<p class="mt-1 text-emerald-800">Upload <span class="font-mono text-emerald-900">MASTER_UPLOAD_THIS_FILE.kml</span> from the ZIP to <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener" class="font-semibold underline decoration-emerald-600 underline-offset-2 hover:text-slate-900">Google My Maps</a>. CSV backups and the upload guide are inside the ZIP. Pins are planning/test points, not real business locations.</p>' +
               '</div>' +
             '</div>'
           );
@@ -1676,7 +1791,39 @@ body {
         showStatus('info', 'Loaded preset: <strong>' + fmt(total) + '</strong> pins across <strong>' + count + '</strong> rings. Adjust any value, then generate the ZIP.');
       }
 
+      function applyTheme(theme, persist) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        const button = $('theme-toggle');
+        const label = $('theme-toggle-label');
+        if (button) {
+          const isDark = next === 'dark';
+          button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          button.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+          button.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+          if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
+        }
+        if (persist) {
+          try { localStorage.setItem('mapcitation-theme', next); } catch (e) { /* ignore */ }
+        }
+      }
+
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem('mapcitation-theme'); } catch (e) { saved = null; }
+        applyTheme(saved === 'dark' ? 'dark' : 'light', false);
+        const button = $('theme-toggle');
+        if (button) {
+          button.addEventListener('click', function () {
+            const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            applyTheme(current === 'dark' ? 'light' : 'dark', true);
+          });
+        }
+      }
+
       function init() {
+        initTheme();
         initMap();
         renderRings();
         updateSummary();

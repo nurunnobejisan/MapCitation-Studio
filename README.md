@@ -32,7 +32,7 @@ Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.go
   - `MASTER_UPLOAD_THIS_FILE.kml` (all ring layers in one file)
   - `csv_layers/layer_1.csv ... layer_N.csv` (backup / individual imports, each matching one KML layer)
   - `HOW_TO_UPLOAD.txt` (upload guide with the center, totals, per-ring layer breakdown, and planning/test-point warning)
-- **Dark-mode dashboard** — Tailwind CSS CDN, Leaflet.js CDN, key-free OpenStreetMap tiles (dark CSS filter), Google My Maps URL/coordinate helper, click-on-map center selection, live translucent ring preview, live pin/layer counters, inline validation and focus management.
+- **Light dashboard** — Tailwind CSS CDN, Leaflet.js CDN, key-free OpenStreetMap tiles, Google My Maps URL/coordinate helper, click-on-map center selection, live ring and pin previews, live pin/layer counters, inline validation and focus management.
 - **No paid APIs, no database, no background worker** — generation happens in memory in a worker thread and returns a streamed ZIP.
 
 ## Quick start
@@ -240,7 +240,7 @@ unzip -p MapCitation_Studio_Indy_Plumbing.zip csv_layers/layer_1.csv | head -2
 │   ├── generator.py          # Circular ring sampling, KML/CSV/ZIP generation
 │   └── main.py               # FastAPI app, validation, streaming download
 ├── templates/
-│   └── index.html            # Dark dashboard (Tailwind CDN + Leaflet CDN)
+│   └── index.html            # Light dashboard (Tailwind CDN + Leaflet CDN)
 ├── tests/
 │   └── test_generator.py     # Unit + API tests
 ├── conftest.py               # Makes the repo root importable for pytest
