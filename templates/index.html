@@ -647,6 +647,12 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                     <div class="flex items-start gap-2"><span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-cyan-500"></span><span><span class="font-semibold text-slate-800">CSV layer files</span> — backup/import-ready coordinates per layer.</span></div>
                     <div class="flex items-start gap-2"><span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-violet-500"></span><span><span class="font-semibold text-slate-800">HOW_TO_UPLOAD.txt</span> — upload steps and ring summary.</span></div>
                   </div>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <button id="btn-export-kml" type="button" class="btn btn-secondary rounded-lg text-[11px]">Download KML (.kml)</button>
+                    <button id="btn-export-kmz" type="button" class="btn btn-secondary rounded-lg text-[11px]">Download KMZ (.kmz)</button>
+                    <button id="btn-export-pack" type="button" class="btn btn-secondary rounded-lg text-[11px]">Download Client Pack (.zip)</button>
+                  </div>
+                  <p class="mt-2 text-[10px] text-slate-500">Optional client-side exports (browser-generated). Primary “Generate ZIP” above uses the server export.</p>
                 </div>
               </div>
             </div>
@@ -734,6 +740,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/static/export-client.js"></script>
   <script>
     (function () {
       'use strict';
@@ -802,6 +810,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           setTimeout(function () { toast.remove(); }, 280);
         }, 3200);
       }
+
+      window.showToast = showToast;
 
       function initDrawer() {
         const toggle = $('exports-drawer-toggle');
