@@ -5,9 +5,9 @@ the application can run on any free hosting tier without paid APIs.
 
 Key concepts
 ------------
-* Annulus sampling: radius is sampled as ``sqrt(uniform(min^2, max^2))`` so
-  points are spread uniformly over the *area* of each concentric ring instead
-  of clustering near the centre.
+* Circular ring sampling: each ring uses its outer radius as the pin
+  circle; points are evenly spaced around that radius, so every point has
+  the same great-circle distance from the centre.
 * Longitude cosine correction: the spherical destination formula below uses
   ``cos(center_latitude)`` when resolving the east/west component, so a degree
   of longitude covers the correct distance at the selected latitude.
@@ -43,7 +43,7 @@ KML_MAX_BYTES = 5 * 1024 * 1024
 KML_SAFETY_BYTES = 64 * 1024
 KML_NAME_KEYWORD_LIMIT = 48
 
-# Four-ring default: 0-1.5, 1.5-4, 4-8, 8-15 km (15,000 pins by default).
+# Four-ring default radii: 1.5, 4, 8, 15 km (15,000 pins by default).
 DEFAULT_RING_RADII_KM: Tuple[Tuple[float, float], ...] = (
     (0.0, 1.5),
     (1.5, 4.0),
@@ -110,7 +110,7 @@ class RingSpec:
 
         if self.name.strip():
             return self.name.strip()
-        return "Ring {0} ({1:g}-{2:g} km)".format(index, self.min_km, self.max_km)
+        return "Ring {0} ({1:g} km)".format(index, self.max_km)
 
 
 @dataclass(frozen=True)
@@ -288,63 +288,43 @@ def normalize_rings(
     return specs
 
 
-def generate_annulus_points(
+def generate_ring_points(
     lat: float,
     lng: float,
-    min_km: float,
-    max_km: float,
+    radius_km: float,
     count: int,
     rng: Optional[random.Random] = None,
 ) -> List[Tuple[float, float]]:
-    """Generate uniformly distributed points inside an annulus.
+    """Generate points on a circle of the given radius.
 
-    ``r = sqrt(uniform(min_r^2, max_r^2))`` is the area-preserving radial
-    sampling step. The spherical destination calculation includes
-    ``cos(center_latitude)`` so longitude degrees are cosine-corrected.
-
-    Returns a list of ``(latitude, longitude)`` tuples.
+    Points are placed at evenly spaced angles around the circle, so every
+    point has the same great-circle distance from the center (the radius).
     """
-
     center_lat = _as_float(lat, "Center latitude")
     center_lng = _as_float(lng, "Center longitude")
-    min_radius = _as_float(min_km, "Inner radius")
-    max_radius = _as_float(max_km, "Outer radius")
+    radius = _as_float(radius_km, "Ring radius")
     point_count = _as_int(count, "Pin count")
 
     if center_lat < -90 or center_lat > 90:
         raise ValueError("Center latitude must be between -90 and 90.")
     if center_lng < -180 or center_lng > 180:
         raise ValueError("Center longitude must be between -180 and 180.")
-    if min_radius < 0:
-        raise ValueError("Inner radius cannot be negative.")
-    if max_radius <= min_radius:
-        raise ValueError("Outer radius must be greater than inner radius.")
+    if radius < 0:
+        raise ValueError("Ring radius cannot be negative.")
     if point_count < 0:
         raise ValueError("Pin count cannot be negative.")
     if point_count == 0:
         return []
 
-    generator = rng if rng is not None else random
-    min_r_sq = min_radius * min_radius
-    max_r_sq = max_radius * max_radius
-
     lat_rad = math.radians(center_lat)
     lng_rad = math.radians(center_lng)
     sin_lat = math.sin(lat_rad)
     cos_lat = math.cos(lat_rad)
+    angular_distance = radius / EARTH_RADIUS_KM
 
     points: List[Tuple[float, float]] = []
-    for _ in range(point_count):
-        # Area-uniform radial sampling: sqrt(uniform(min^2, max^2)).
-        if rng is None:
-            r = math.sqrt(random.uniform(min_r_sq, max_r_sq))
-        else:
-            r = math.sqrt(rng.uniform(min_r_sq, max_r_sq))
-        bearing = generator.uniform(0.0, 2.0 * math.pi)
-        angular_distance = r / EARTH_RADIUS_KM
-
-        # Spherical destination formula. cos_lat performs the longitude
-        # cosine correction for the east/west component.
+    for index in range(point_count):
+        bearing = 2.0 * math.pi * index / point_count
         point_lat = math.asin(
             max(
                 -1.0,
@@ -359,7 +339,6 @@ def generate_annulus_points(
             math.sin(bearing) * math.sin(angular_distance) * cos_lat,
             math.cos(angular_distance) - sin_lat * math.sin(point_lat),
         )
-
         point_lat_deg = math.degrees(point_lat)
         point_lng_deg = math.degrees(point_lng)
         point_lng_deg = (point_lng_deg + 180.0) % 360.0 - 180.0
@@ -513,10 +492,9 @@ def build_citation_points(
     index = 0
     keyword_index = 0
     for ring_index, ring in enumerate(specs, 1):
-        coordinates = generate_annulus_points(
+        coordinates = generate_ring_points(
             center_lat,
             center_lng,
-            ring.min_km,
             ring.max_km,
             ring.count,
             rng=generator,

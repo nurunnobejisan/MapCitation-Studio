@@ -19,7 +19,7 @@ Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.go
 - **No default city and no silent fallbacks** — the dashboard starts with an empty neutral map, `No center selected`, and no center marker. If a My Maps URL has no usable `ll=` coordinates, enter latitude/longitude explicitly or click the map; addresses are not geocoded. Missing/invalid centers are rejected with a clear 400 error. Unrecognized placeholders such as `{s}` are left intact and warned about, never silently substituted.
 - **One authoritative center everywhere** — the resolved center (rounded to 6 decimals) drives the map marker, ring preview, sampled pins, generated points, KML document description, every CSV row (`center_lat`, `center_lng`), the upload guide, and `X-Center-Lat` / `X-Center-Lng` / `X-Center-Source` response headers.
 - **Clear map preview before export** — a pulsing center marker and permanent `Citation center` tooltip appear as soon as a center is set; clicking or dragging the map updates the coordinates, draws rings live, and marks a pasted link as stale if you move off its `ll=` point.
-- **Area-uniform annulus sampling** — `r = sqrt(uniform(min_r², max_r²))` spreads pins evenly across each ring instead of clustering them near the center. Ring labels (`Ring N (min-max km)`), KML folder membership, and CSV ring columns are verified against the actual distance from the chosen center.
+- **Circular ring sampling** — each ring uses its outer radius as the pin circle. Pins are evenly spaced around that radius, so every pin has the same great-circle distance from the center. Ring labels show the chosen radius, and KML folder membership and CSV ring columns match the actual distance.
 - **Longitude cosine correction** — the spherical destination calculation uses `cos(center_latitude)` so east/west distances are accurate at any latitude.
 - **Configurable concentric rings** — 4-ring 15,000-pin and 5-ring 20,000-pin presets, plus add/remove/edit ring controls in the browser.
 - **Balanced keyword spinning** — keyword counts are distributed as evenly as possible across pins (differing by at most one), then shuffled. Supported placeholders: `{keyword}`, `{business_name}`, `{address}`, `{phone}`, `{website}`, `{gmb_url}`, `{center_lat}`, `{center_lng}`.
@@ -128,7 +128,7 @@ Accepts the same JSON request body as `POST /api/generate` and validates it with
 - `rings`: `[{ "index", "name", "min_km", "max_km", "count" }]`
 - `sample`: up to 300 evenly spaced pins from the full generated set, each with `lat`, `lng`, `ring`, `ring_name` and `keyword`
 
-The sample uses the same annulus sampling, keyword allocation, center resolution and per-ring layer counting as the export. Pass the same `seed` to reproduce identical samples across calls. A My Maps URL with `ll=` overrides stale `center_lat`/`center_lng` values; a My Maps URL without usable `ll=` falls back to explicit coordinates or returns 400.
+The sample uses the same circular ring sampling, keyword allocation, center resolution and per-ring layer counting as the export. Pass the same `seed` to reproduce identical samples across calls. A My Maps URL with `ll=` overrides stale `center_lat`/`center_lng` values; a My Maps URL without usable `ll=` falls back to explicit coordinates or returns 400.
 
 ### `POST /api/generate`
 
@@ -228,7 +228,7 @@ unzip -p MapCitation_Studio_Indy_Plumbing.zip MASTER_UPLOAD_THIS_FILE.kml \
 unzip -p MapCitation_Studio_Indy_Plumbing.zip csv_layers/layer_1.csv | head -2
 ```
 
-`HOW_TO_UPLOAD.txt` should show `Center:   39.769659, -86.158610`, the KML document description should contain `Center: 39.769659, -86.158610`, and CSV rows should carry `center_lat=39.769659` / `center_lng=-86.158610` with pin coordinates inside their labeled ring radii. Also verify each KML folder contains only one ring and its pin distances match the folder's `Ring N (min-max km)` label.
+`HOW_TO_UPLOAD.txt` should show `Center:   39.769659, -86.158610`, the KML document description should contain `Center: 39.769659, -86.158610`, and CSV rows should carry `center_lat=39.769659` / `center_lng=-86.158610` with pin coordinates inside their labeled ring radii. Also verify each KML folder contains only one ring and its pin distances match the folder's `Ring N (radius km)` label.
 
 ## Project structure
 
@@ -237,7 +237,7 @@ unzip -p MapCitation_Studio_Indy_Plumbing.zip csv_layers/layer_1.csv | head -2
 ├── DESIGN.md              # Design tokens and component patterns
 ├── app/
 │   ├── __init__.py
-│   ├── generator.py          # Annulus sampling, KML/CSV/ZIP generation
+│   ├── generator.py          # Circular ring sampling, KML/CSV/ZIP generation
 │   └── main.py               # FastAPI app, validation, streaming download
 ├── templates/
 │   └── index.html            # Dark dashboard (Tailwind CDN + Leaflet CDN)
@@ -261,7 +261,7 @@ pytest tests/test_generator.py -q
 
 The suite covers:
 
-- annulus radius bounds, area-uniform sampling and longitude cosine correction
+- circular ring sampling (pins evenly spaced on each ring's outer-radius circle), longitude cosine correction
 - invalid argument handling, balanced keyword allocation and description spinning
 - Google My Maps `ll=latitude,longitude` parsing (including encoded/HTML-escaped URLs), ignoring `mid`, rejecting My Maps URLs without `ll`, and explicit/Google Maps URL coordinate parsing
 - regression checks that the dashboard contains no hardcoded Miami/default center and starts with `No center selected`
@@ -291,11 +291,11 @@ The dashboard starts with an empty neutral map view, empty center fields, `No ce
 
 Google My Maps imports each KML `<Folder>` as a layer and allows at most 10 layers per map. The exporter groups pins by distance ring and splits each ring into folders of at most 2,000 pins; a folder never mixes two rings. Rings larger than 2,000 pins get `(part X of Y)` labels, for example:
 
-- `Layer 1: Ring 1 (0-2 km) (part 1 of 2) (2,000 pins)`
-- `Layer 2: Ring 1 (0-2 km) (part 2 of 2) (500 pins)`
-- `Layer 3: Ring 2 (2-5 km) (1,500 pins)`
+- `Layer 1: Ring 1 (2 km) (part 1 of 2) (2,000 pins)`
+- `Layer 2: Ring 1 (2 km) (part 2 of 2) (500 pins)`
+- `Layer 3: Ring 2 (5 km) (1,500 pins)`
 
-`layers_needed` and frontend `totalLayerCount` use the same formula: `sum(ceil(ring.count / 2000))` over non-empty rings. The 15,000-pin / 4-ring preset needs 8 layers and the 20,000-pin / 5-ring preset needs exactly 10. Any configuration needing more than 10 layers is rejected during validation and in the dashboard. Folder names, guide ring breakdown, KML placemark `Ring:` details, `csv_layers/layer_N.csv` contents (`ring`, `ring_inner_km`, `ring_outer_km`, `layer`) and the preview all reflect actual ring membership and distances from the chosen center. Ring labels always come from the configured inner/outer radii in kilometres (or the optional custom `name`).
+`layers_needed` and frontend `totalLayerCount` use the same formula: `sum(ceil(ring.count / 2000))` over non-empty rings. The 15,000-pin / 4-ring preset needs 8 layers and the 20,000-pin / 5-ring preset needs exactly 10. Any configuration needing more than 10 layers is rejected during validation and in the dashboard. Folder names, guide ring breakdown, KML placemark `Ring:` details, `csv_layers/layer_N.csv` contents (`ring`, `ring_inner_km`, `ring_outer_km`, `layer`) and the preview all reflect actual ring membership and distances from the chosen center. Ring labels show the chosen radius for each ring (or the optional custom `name`).
 
 ### Balanced keywords
 
@@ -309,7 +309,7 @@ Keyword assignment is deterministic before shuffling: for `N` pins and `K` keywo
 
 - Root namespace: `http://www.opengis.net/kml/2.2`.
 - One `<Style id="layer_N_style">` per folder with a distinct Google paddle icon and KML color (`aabbggrr`).
-- `<Folder id="layer_N">` contains at most 2,000 `<Placemark>` elements and pins from only one ring, with a name such as `Layer 1: Ring 1 (0-1.5 km) (part 1 of 2) (2,000 pins)`.
+- `<Folder id="layer_N">` contains at most 2,000 `<Placemark>` elements and pins from only one ring, with a name such as `Layer 1: Ring 1 (1.5 km) (part 1 of 2) (2,000 pins)`.
 - Coordinates are emitted as `longitude,latitude,0` with 7 decimal places, generated around the resolved center.
 - All user text is XML-sanitised and escaped by `xml.etree.ElementTree`.
 - The document description contains the NAP summary, the resolved `Center: lat, lng`, total pins/layers, the planning/test-point warning, and the google.com/maps/d/ upload link.

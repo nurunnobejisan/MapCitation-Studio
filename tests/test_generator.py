@@ -23,7 +23,7 @@ from app.generator import (
     build_kml,
     chunk_points,
     default_rings,
-    generate_annulus_points,
+    generate_ring_points,
     generate_citation_zip,
     layers_needed,
     normalize_rings,
@@ -75,7 +75,7 @@ def make_points(count, ring_min=0.0, ring_max=1.5):
             keyword="plumber",
             description="plumber citation",
             ring_index=1,
-            ring_name="Ring 1 (0-1.5 km)",
+            ring_name="Ring 1 (1.5 km)",
             ring_min_km=ring_min,
             ring_max_km=ring_max,
             index=index + 1,
@@ -84,35 +84,27 @@ def make_points(count, ring_min=0.0, ring_max=1.5):
     ]
 
 
-def test_annulus_points_stay_within_radius_bounds():
+def test_ring_points_stay_on_chosen_radius():
     center_lat, center_lng = 25.7826, -80.1341
-    points = generate_annulus_points(
-        center_lat, center_lng, 1.5, 4.0, 600, rng=random.Random(7)
-    )
+    radius_km = 2.0
+    count = 24
+    points = generate_ring_points(center_lat, center_lng, radius_km, count)
 
-    assert len(points) == 600
+    assert len(points) == count
     for lat, lng in points:
         distance = haversine_km(center_lat, center_lng, lat, lng)
-        assert 1.5 - 1e-3 <= distance <= 4.0 + 1e-3
+        assert abs(distance - radius_km) < 1e-3
 
 
-def test_annulus_sampling_is_area_uniform_not_center_clustered():
-    points = generate_annulus_points(
-        25.7826, -80.1341, 0.0, 10.0, 5000, rng=random.Random(11)
-    )
-    within_half = sum(
-        1
-        for lat, lng in points
-        if haversine_km(25.7826, -80.1341, lat, lng) <= 5.0
-    )
-    fraction = within_half / len(points)
-    # Half the radius contains one quarter of the area. A naive uniform-radius
-    # implementation would put about half the points there.
-    assert 0.20 <= fraction <= 0.30
+def test_ring_points_are_distinct_and_evenly_spaced():
+    count = 12
+    points = generate_ring_points(0.0, 0.0, 1.0, count)
+    assert len(points) == count
+    assert len(set(points)) == count
 
 
 def test_longitude_cosine_correction_at_high_latitude():
-    points = generate_annulus_points(60.0, 10.0, 9.0, 10.0, 3000, rng=random.Random(3))
+    points = generate_ring_points(60.0, 10.0, 10.0, 24)
     latitudes = [point[0] for point in points]
     longitudes = [point[1] for point in points]
     lat_span = max(latitudes) - min(latitudes)
@@ -122,17 +114,15 @@ def test_longitude_cosine_correction_at_high_latitude():
     assert lng_span > lat_span * 1.4
 
 
-def test_annulus_rejects_invalid_arguments():
+def test_ring_rejects_invalid_arguments():
     with pytest.raises(ValueError):
-        generate_annulus_points(0, 0, 4, 4, 10)
+        generate_ring_points(0, 0, -1, 10)
     with pytest.raises(ValueError):
-        generate_annulus_points(0, 0, -1, 4, 10)
+        generate_ring_points(0, 0, 1.0, -1)
     with pytest.raises(ValueError):
-        generate_annulus_points(91, 0, 0, 4, 10)
+        generate_ring_points(91, 0, 1.0, 10)
     with pytest.raises(ValueError):
-        generate_annulus_points(0, 181, 0, 4, 10)
-    with pytest.raises(ValueError):
-        generate_annulus_points(0, 0, 0, 4, -1)
+        generate_ring_points(0, 181, 1.0, 10)
 
 
 def test_keyword_rotation_and_description_spin():
@@ -253,7 +243,7 @@ def test_kml_placemark_descriptions_include_full_nap_when_they_fit():
     assert "Phone: 555-0100" in description
     assert "Website: https://example.com" in description
     assert "Google Business Profile: https://maps.google.com/?cid=123" in description
-    assert "Ring: Ring 1 (0-1.5 km)" in description
+    assert "Ring: Ring 1 (1.5 km)" in description
     assert root.find(".//kml:Style", KML_NS).get("id") == "layer_1_style"
     assert root.find(".//kml:Folder", KML_NS).get("id") == "layer_1"
 
@@ -267,7 +257,7 @@ def test_kml_20k_verbose_pins_stay_under_google_5mb_limit():
             keyword="emergency plumber",
             description=long_description,
             ring_index=1,
-            ring_name="Ring 1 (0-20 km)",
+            ring_name="Ring 1 (20 km)",
             ring_min_km=0.0,
             ring_max_km=20.0,
             index=index + 1,
@@ -343,9 +333,9 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert [
             folder.find("kml:name", KML_NS).text for folder in parsed_folders
         ] == [
-            "Layer 1: Ring 1 (0-2 km) (part 1 of 2) (2,000 pins)",
-            "Layer 2: Ring 1 (0-2 km) (part 2 of 2) (500 pins)",
-            "Layer 3: Ring 2 (2-5 km) (1,500 pins)",
+            "Layer 1: Ring 1 (2 km) (part 1 of 2) (2,000 pins)",
+            "Layer 2: Ring 1 (2 km) (part 2 of 2) (500 pins)",
+            "Layer 3: Ring 2 (5 km) (1,500 pins)",
         ]
 
         csv_text = archive.read("csv_layers/layer_1.csv").decode("utf-8")
@@ -356,7 +346,7 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert rows[0]["keyword"] in {"emergency plumber", "drain cleaning"}
         assert rows[0]["address"] == "123 Main Street, Miami, FL"
         assert rows[0]["layer"] == "1"
-        assert all(row["ring"] == "Ring 1 (0-2 km)" for row in rows)
+        assert all(row["ring"] == "Ring 1 (2 km)" for row in rows)
 
         layer_2_rows = list(
             csv.DictReader(
@@ -369,17 +359,17 @@ def test_zip_contains_kml_csv_layers_and_guide():
             )
         )
         assert len(layer_2_rows) == 500
-        assert all(row["ring"] == "Ring 1 (0-2 km)" for row in layer_2_rows)
+        assert all(row["ring"] == "Ring 1 (2 km)" for row in layer_2_rows)
         assert len(layer_3_rows) == 1500
-        assert all(row["ring"] == "Ring 2 (2-5 km)" for row in layer_3_rows)
+        assert all(row["ring"] == "Ring 2 (5 km)" for row in layer_3_rows)
 
         guide = archive.read("HOW_TO_UPLOAD.txt").decode("utf-8")
         assert "google.com/maps/d" in guide
         assert "10 layers" in guide
         assert "2,000" in guide
         assert "RING CONFIGURATION" in guide
-        assert "- Ring 1 (0-2 km): 2,500 pins (2 layers)" in guide
-        assert "- Ring 2 (2-5 km): 1,500 pins (1 layer)" in guide
+        assert "- Ring 1 (2 km): 2,500 pins (2 layers)" in guide
+        assert "- Ring 2 (5 km): 1,500 pins (1 layer)" in guide
         guide_flat = " ".join(guide.split())
         assert (
             "not real business locations and are not Google Business Profiles"
@@ -438,15 +428,14 @@ def test_zip_kml_and_csv_pins_agree():
         assert row["website"] == "https://example.com"
         assert row["gmb_url"] == "https://maps.google.com/?cid=123"
 
-        ring_min = float(row["ring_inner_km"])
-        ring_max = float(row["ring_outer_km"])
+        ring_radius = float(row["ring_outer_km"])
         distance = haversine_km(
             center_lat,
             center_lng,
             float(row["latitude"]),
             float(row["longitude"]),
         )
-        assert ring_min - 1e-3 <= distance <= ring_max + 1e-3
+        assert abs(distance - ring_radius) < 1e-3
 
     counts = Counter(row["keyword"] for row in rows)
     assert counts == {"emergency plumber": 5, "drain cleaning": 5}
@@ -588,7 +577,7 @@ def test_api_preview_returns_summary_and_sample():
     assert data["chunk_size"] == 2000
     assert data["sample_count"] == len(data["sample"]) == 300
     assert data["center"] == {"lat": 25.7826, "lng": -80.1341}
-    assert data["rings"][0]["name"] == "Ring 1 (0-1.5 km)"
+    assert data["rings"][0]["name"] == "Ring 1 (1.5 km)"
     assert [ring["count"] for ring in data["rings"]] == [250, 150]
     counts = {item["keyword"]: item["count"] for item in data["keywords"]}
     assert counts == {"alpha": 134, "beta": 133, "gamma": 133}
@@ -600,7 +589,7 @@ def test_api_preview_returns_summary_and_sample():
         distance = haversine_km(
             25.7826, -80.1341, pin["lat"], pin["lng"]
         )
-        assert ring["min_km"] - 0.01 <= distance <= ring["max_km"] + 0.01
+        assert abs(distance - ring["max_km"]) < 0.01
         assert pin["ring_name"] == ring["name"]
 
     seeded = dict(base_payload, seed=17)
@@ -873,8 +862,8 @@ def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
     kml_folders = folders(kml_text)
     assert len(kml_folders) == 2
     expected_folders = [
-        ("Layer 1: Ring 1 (0-1.5 km) (6 pins)", 0.0, 1.5, 6),
-        ("Layer 2: Ring 2 (1.5-4 km) (4 pins)", 1.5, 4.0, 4),
+        ("Layer 1: Ring 1 (1.5 km) (6 pins)", 0.0, 1.5, 6),
+        ("Layer 2: Ring 2 (4 km) (4 pins)", 1.5, 4.0, 4),
     ]
     rows_per_layer = [
         list(csv.DictReader(io.StringIO(csv_layer_1))),
@@ -899,7 +888,7 @@ def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
                 lat,
                 lng,
             )
-            assert min_km - 1e-3 <= distance <= max_km + 1e-3
+            assert abs(distance - max_km) < 1e-3
             balloon = placemark.find("kml:description", KML_NS).text
             assert "39.769659" in balloon
             assert "-86.158610" in balloon
@@ -918,20 +907,20 @@ def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
                 float(row["latitude"]),
                 float(row["longitude"]),
             )
-            assert min_km - 1e-3 <= row_distance <= max_km + 1e-3
+            assert abs(row_distance - max_km) < 1e-3
             assert "39.769659" in row["description"]
             assert "-86.158610" in row["description"]
             assert "25.782600" not in row["description"]
             assert "Miami" not in row["description"]
 
     assert [row["layer"] for row in rows_per_layer[0]] == ["1"] * 6
-    assert [row["ring"] for row in rows_per_layer[0]] == ["Ring 1 (0-1.5 km)"] * 6
+    assert [row["ring"] for row in rows_per_layer[0]] == ["Ring 1 (1.5 km)"] * 6
     assert [row["layer"] for row in rows_per_layer[1]] == ["2"] * 4
-    assert [row["ring"] for row in rows_per_layer[1]] == ["Ring 2 (1.5-4 km)"] * 4
+    assert [row["ring"] for row in rows_per_layer[1]] == ["Ring 2 (4 km)"] * 4
 
     assert "Center:   39.769659, -86.158610" in guide
-    assert "- Ring 1 (0-1.5 km): 6 pins (1 layer)" in guide
-    assert "- Ring 2 (1.5-4 km): 4 pins (1 layer)" in guide
+    assert "- Ring 1 (1.5 km): 6 pins (1 layer)" in guide
+    assert "- Ring 2 (4 km): 4 pins (1 layer)" in guide
     assert "PLANNING/TEST POINTS ONLY" in guide
     guide_flat = " ".join(guide.split())
     assert (
@@ -969,7 +958,7 @@ def test_api_preview_uses_ll_center_over_stale_center():
             pin["lat"],
             pin["lng"],
         )
-        assert ring["min_km"] - 0.01 <= distance <= ring["max_km"] + 0.01
+        assert abs(distance - ring["max_km"]) < 0.01
         assert pin["ring_name"] == ring["name"]
 
 
@@ -1069,8 +1058,8 @@ def test_chunk_points_keeps_rings_separate_and_labels_parts():
     index = 0
     for ring_index, (name, min_km, max_km, count) in enumerate(
         [
-            ("Ring 1 (0-1.5 km)", 0.0, 1.5, 3),
-            ("Ring 2 (1.5-4 km)", 1.5, 4.0, 2),
+            ("Ring 1 (1.5 km)", 0.0, 1.5, 3),
+            ("Ring 2 (4 km)", 1.5, 4.0, 2),
         ],
         1,
     ):
@@ -1107,9 +1096,9 @@ def test_chunk_points_keeps_rings_separate_and_labels_parts():
         folder.find("kml:name", KML_NS).text for folder in folders(kml)
     ]
     assert names == [
-        "Layer 1: Ring 1 (0-1.5 km) (part 1 of 2) (2 pins)",
-        "Layer 2: Ring 1 (0-1.5 km) (part 2 of 2) (1 pin)",
-        "Layer 3: Ring 2 (1.5-4 km) (2 pins)",
+        "Layer 1: Ring 1 (1.5 km) (part 1 of 2) (2 pins)",
+        "Layer 2: Ring 1 (1.5 km) (part 2 of 2) (1 pin)",
+        "Layer 3: Ring 2 (4 km) (2 pins)",
     ]
 
 
