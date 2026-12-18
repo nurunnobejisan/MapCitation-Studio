@@ -25,122 +25,185 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
-    :root { color-scheme: dark; }
-    html { scroll-behavior: smooth; }
-    body {
-      background:
-        radial-gradient(1100px 600px at 8% -8%, rgba(34, 211, 238, 0.10), transparent 60%),
-        radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.10), transparent 55%),
-        #020617;
-    }
-    .panel {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.58));
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      backdrop-filter: blur(14px);
-    }
-    .field {
-      width: 100%;
-      border-radius: 0.75rem;
-      border: 1px solid rgba(71, 85, 105, 0.75);
-      background: rgba(2, 6, 23, 0.66);
-      padding: 0.62rem 0.8rem;
-      font-size: 0.875rem;
-      color: #f1f5f9;
-      outline: none;
-      transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
-    }
-    .field::placeholder { color: #475569; }
-    .field:focus {
-      border-color: rgba(34, 211, 238, 0.75);
-      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.13);
-      background: rgba(2, 6, 23, 0.9);
-    }
-    .field[aria-invalid="true"] {
-      border-color: rgba(251, 113, 133, 0.9);
-      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12);
-    }
-    .label {
-      display: block;
-      margin-bottom: 0.35rem;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #94a3b8;
-    }
-    .ring-dot {
-      width: 0.72rem;
-      height: 0.72rem;
-      border-radius: 9999px;
-      flex: none;
-      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.045);
-    }
-    .spinner {
-      width: 1rem;
-      height: 1rem;
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      border-top-color: #fff;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .center-marker { background: transparent; border: 0; }
-    .center-marker span {
-      display: block;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      border: 2px solid #22d3ee;
-      background: rgba(34, 211, 238, 0.24);
-      box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.12), 0 0 28px rgba(34, 211, 238, 0.8);
-      animation: centerPulse 2s ease-in-out infinite;
-    }
-    @keyframes centerPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(0.82); opacity: 0.72; }
-    }
-    .center-tooltip {
-      background: rgba(2, 6, 23, 0.92);
-      border: 1px solid rgba(34, 211, 238, 0.4);
-      color: #a5f3fc;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 6px;
-      box-shadow: none;
-    }
-    .center-tooltip::before { border-top-color: rgba(34, 211, 238, 0.4); }
-    #map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #0f172a; }
-    .leaflet-container { font-family: inherit; background: #0f172a; }
-    /* Key-free OpenStreetMap tiles, darkened to match the dashboard. */
-    .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.78); }
-    .leaflet-control-attribution {
-      background: rgba(2, 6, 23, 0.82) !important;
-      color: #94a3b8 !important;
-      font-size: 10px !important;
-    }
-    .leaflet-control-attribution a { color: #22d3ee !important; }
-    .leaflet-bar a, .leaflet-bar a:hover {
-      background: #0f172a !important;
-      color: #e2e8f0 !important;
-      border-color: #334155 !important;
-    }
-    .leaflet-control-scale-line {
-      background: rgba(2, 6, 23, 0.72) !important;
-      color: #cbd5e1 !important;
-      border-color: #64748b !important;
-    }
-    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: #0f172a;
-      color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-    }
-    .ring-scroll { max-height: 38rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
-    .ring-scroll::-webkit-scrollbar { width: 6px; }
-    .ring-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .ring-input { padding: 0.42rem 0.6rem; font-size: 0.78rem; }
-    @media (max-width: 640px) { #map { height: 340px; } }
-  </style>
+:root {
+  color-scheme: dark;
+  --mc-bg: #020617;
+  --mc-surface: rgba(15, 23, 42, 0.82);
+  --mc-surface-strong: rgba(2, 6, 23, 0.92);
+  --mc-border: rgba(148, 163, 184, 0.14);
+  --mc-border-strong: rgba(148, 163, 184, 0.28);
+  --mc-text: #e2e8f0;
+  --mc-muted: #94a3b8;
+  --mc-accent: #22d3ee;
+  --mc-accent-2: #a78bfa;
+  --mc-warning: #fbbf24;
+  --mc-danger: #fb7185;
+  --mc-success: #34d399;
+  --mc-focus: #22d3ee;
+  --mc-radius: 0.75rem;
+  --mc-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+}
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(1100px 600px at 8% -8%, rgba(34, 211, 238, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.08), transparent 55%),
+    var(--mc-bg);
+  color: var(--mc-text);
+}
+.panel,
+.card {
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--mc-shadow);
+}
+.field {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(71, 85, 105, 0.75);
+  background: rgba(2, 6, 23, 0.66);
+  padding: 0.62rem 0.8rem;
+  font-size: 0.875rem;
+  color: var(--mc-text);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+.field::placeholder { color: #475569; }
+.field:focus {
+  border-color: rgba(34, 211, 238, 0.75);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.13);
+  background: rgba(2, 6, 23, 0.9);
+}
+.field[aria-invalid="true"] {
+  border-color: rgba(251, 113, 133, 0.9);
+  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12);
+}
+.label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mc-muted);
+}
+.ring-dot {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 9999px;
+  flex: none;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.045);
+}
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.center-marker { background: transparent; border: 0; }
+.center-marker span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid var(--mc-accent);
+  background: rgba(34, 211, 238, 0.24);
+  box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.12), 0 0 28px rgba(34, 211, 238, 0.8);
+  animation: centerPulse 2s ease-in-out infinite;
+}
+@keyframes centerPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.82); opacity: 0.72; }
+}
+.center-tooltip {
+  background: rgba(2, 6, 23, 0.92);
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.center-tooltip::before { border-top-color: rgba(34, 211, 238, 0.4); }
+#map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #0f172a; }
+.leaflet-container { font-family: inherit; background: #0f172a; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.78); }
+.leaflet-control-attribution {
+  background: rgba(2, 6, 23, 0.82) !important;
+  color: var(--mc-muted) !important;
+  font-size: 10px !important;
+}
+.leaflet-control-attribution a { color: var(--mc-accent) !important; }
+.leaflet-bar a, .leaflet-bar a:hover {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+.leaflet-control-scale-line {
+  background: rgba(2, 6, 23, 0.72) !important;
+  color: #cbd5e1 !important;
+  border-color: #64748b !important;
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.ring-scroll { max-height: 38rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+.ring-scroll::-webkit-scrollbar { width: 6px; }
+.ring-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+.ring-input { padding: 0.42rem 0.6rem; font-size: 0.78rem; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #22d3ee, #a78bfa);
+  color: #020617;
+}
+.btn-secondary {
+  background: rgba(34, 211, 238, 0.1);
+  border-color: rgba(34, 211, 238, 0.35);
+  color: #a5f3fc;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--mc-border-strong);
+  color: var(--mc-text);
+}
+.btn-danger {
+  background: rgba(251, 113, 133, 0.1);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #fecdd3;
+}
+:focus-visible {
+  outline: 2px solid var(--mc-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  #map { height: 340px; }
+  .field,
+  .btn,
+  #citation-form button,
+  #citation-form [type="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+</style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased selection:bg-cyan-400/25">
   <noscript>
@@ -179,7 +242,7 @@
     <div class="grid gap-6 lg:grid-cols-12">
       <section class="lg:col-span-7">
         <form id="citation-form" class="space-y-5" novalidate>
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
             <div class="mb-5 flex items-start justify-between gap-3">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-400">Step 1</p>
@@ -220,7 +283,7 @@
             </div>
           </div>
 
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
             <div class="mb-5">
               <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-400">Step 2</p>
               <h2 class="mt-1 text-base font-semibold text-white">Citation content</h2>
@@ -247,13 +310,13 @@
                 </div>
                 <p id="description-preview" class="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200" aria-live="polite"></p>
                 <div id="keyword-chips" class="mt-2.5 flex flex-wrap gap-1.5"></div>
-                <p id="description-preview-warning" class="mt-2 hidden text-[11px] leading-relaxed text-amber-300"></p>
+                <p id="description-preview-warning" class="mt-2 hidden text-[11px] leading-relaxed text-amber-300" aria-live="polite"></p>
                 <p class="mt-2 text-[10px] text-slate-500">Example uses the first keyword and your current center coordinates (6 decimals); each exported pin gets its own keyword.</p>
               </div>
             </div>
           </div>
 
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
             <div class="mb-5">
               <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-400">Step 3</p>
               <h2 class="mt-1 text-base font-semibold text-white">Center location</h2>
@@ -267,7 +330,7 @@
                   <input id="paste_coords" name="map_url" type="text" class="field flex-1" maxlength="500"
                          placeholder="https://www.google.com/maps/d/...&ll=39.769659,-86.15861 or 39.769659, -86.15861">
                   <button id="parse-coords" type="button"
-                          class="flex-none rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                          class="btn btn-primary flex-none rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
                     Use
                   </button>
                 </div>
@@ -286,6 +349,9 @@
                          step="any" min="-180" max="180" placeholder="-86.15861" inputmode="decimal" autocomplete="off">
                 </div>
               </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="reset-center" type="button" class="btn btn-secondary">Reset center</button>
+              </div>
               <p class="text-[11px] text-slate-500">No default city is used and addresses are not geocoded. If a link has no usable coordinates, enter latitude and longitude explicitly or click the map.</p>
               <div class="flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/50 px-3 py-2 text-[11px] text-slate-400">
                 <svg viewBox="0 0 24 24" class="h-4 w-4 flex-none text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -297,7 +363,7 @@
             </div>
           </div>
 
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">Step 4</p>
@@ -306,11 +372,11 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <button id="preset-15k" type="button"
-                        class="rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                        class="btn btn-secondary rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
                   15,000 / 4 rings
                 </button>
                 <button id="preset-20k" type="button"
-                        class="rounded-lg border border-violet-400/25 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-400/20 focus:outline-none focus:ring-2 focus:ring-violet-400/30">
+                        class="btn btn-secondary rounded-lg border border-violet-400/25 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-400/20 focus:outline-none focus:ring-2 focus:ring-violet-400/30">
                   20,000 / 5 rings
                 </button>
               </div>
@@ -319,7 +385,7 @@
             <div id="rings" class="ring-scroll mt-4 space-y-2.5 pr-1"></div>
 
             <button id="add-ring" type="button"
-                    class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950/40 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/5 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                    class="btn btn-secondary mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950/40 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/5 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
               </svg>
@@ -327,7 +393,7 @@
             </button>
           </div>
 
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Ready to build</p>
@@ -342,10 +408,10 @@
                 <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-800">
                   <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all duration-300" style="width: 75%"></div>
                 </div>
-                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
+                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500" aria-live="polite">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
               </div>
               <button id="generate-btn" type="submit"
-                      class="group flex w-full flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+                      class="btn btn-primary group flex w-full flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
                 <svg id="btn-icon" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -368,7 +434,7 @@
 
       <aside class="lg:col-span-5">
         <div class="sticky top-6 space-y-4">
-          <div class="panel overflow-hidden rounded-2xl shadow-2xl shadow-black/20">
+          <div class="card panel overflow-hidden rounded-2xl shadow-2xl shadow-black/20">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
               <div class="flex items-center gap-2">
                 <span class="relative flex h-2 w-2">
@@ -379,32 +445,32 @@
               </div>
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <button id="preview-pins" type="button" aria-pressed="false"
-                        class="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:cursor-wait disabled:opacity-60">
+                        class="btn btn-secondary rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:cursor-wait disabled:opacity-60">
                   Preview pins
                 </button>
                 <button id="fit-map" type="button"
-                        class="rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                        class="btn btn-secondary rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
                   Fit rings
                 </button>
               </div>
             </div>
             <div class="relative p-2">
-              <div id="map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
-              <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-white/10 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-300 shadow-lg backdrop-blur">
+              <div id="map" role="application" tabindex="0" aria-roledescription="Map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
+              <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-white/10 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-300 shadow-lg backdrop-blur" aria-live="polite">
                 No center selected — paste a My Maps link, enter coordinates, or click the map
               </div>
             </div>
             <div class="border-t border-white/10 px-4 py-3">
               <div class="mb-2 flex items-center justify-between gap-2">
                 <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Ring legend</p>
-                <p id="center-display" class="font-mono text-[10px] text-slate-400">No center selected</p>
+                <p id="center-display" class="font-mono text-[10px] text-slate-400" aria-live="polite">No center selected</p>
               </div>
-              <div id="preview-summary" class="mb-2 hidden rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90" role="status"></div>
+              <div id="preview-summary" class="mb-2 hidden rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90" role="status" aria-live="polite"></div>
               <div id="map-legend" class="space-y-1.5"></div>
             </div>
           </div>
 
-          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20">
+          <div class="card panel rounded-2xl p-5 shadow-2xl shadow-black/20">
             <div class="flex items-center gap-2">
               <div class="grid h-8 w-8 place-items-center rounded-lg border border-cyan-400/20 bg-cyan-400/10">
                 <svg viewBox="0 0 24 24" class="h-4 w-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -1087,7 +1153,7 @@
                   '<span class="truncate text-[11px] font-bold uppercase tracking-wider text-slate-300">Ring ' + (index + 1) + '</span>' +
                 '</div>' +
                 '<button type="button" data-action="remove-ring" data-index="' + index + '" aria-label="Remove ring ' + (index + 1) + '" ' + (disabled ? 'disabled ' : '') +
-                  'class="rounded-lg p-1.5 text-slate-500 transition ' + (disabled ? 'cursor-not-allowed opacity-30' : 'hover:bg-rose-400/10 hover:text-rose-300') + ' focus:outline-none focus:ring-2 focus:ring-rose-400/30">' +
+                  'class="btn btn-ghost rounded-lg p-1.5 text-slate-500 transition ' + (disabled ? 'cursor-not-allowed opacity-30' : 'hover:bg-rose-400/10 hover:text-rose-300') + ' focus:outline-none focus:ring-2 focus:ring-rose-400/30">' +
                   '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13M10 11v6M14 11v6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
                 '</button>' +
               '</div>' +
@@ -1637,6 +1703,7 @@
         $('fit-map').addEventListener('click', fitRings);
         $('preview-pins').addEventListener('click', togglePreview);
         $('parse-coords').addEventListener('click', function () { handlePasteInput(true); });
+        $('reset-center').addEventListener('click', function () { clearCenterSelection(); });
         $('paste_coords').addEventListener('input', function () { handlePasteInput(false); });
         $('paste_coords').addEventListener('keydown', function (event) {
           if (event.key === 'Enter') {

@@ -234,6 +234,7 @@ unzip -p MapCitation_Studio_Indy_Plumbing.zip csv_layers/layer_1.csv | head -2
 
 ```text
 .
+├── DESIGN.md              # Design tokens and component patterns
 ├── app/
 │   ├── __init__.py
 │   ├── generator.py          # Annulus sampling, KML/CSV/ZIP generation

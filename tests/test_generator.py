@@ -511,6 +511,10 @@ def test_index_page_renders_dashboard():
     assert "Planning/test points only" in html
     assert "not real business locations or Google Business Profiles" in html
     assert "Each non-empty ring gets its own layer" in html
+    # Design-system and accessibility regressions.
+    assert "Reset center" in html
+    assert 'role="application"' in html
+    assert 'aria-live="polite"' in html
 
 
 def test_health_endpoint():
