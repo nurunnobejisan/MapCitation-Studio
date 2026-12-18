@@ -532,13 +532,13 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                 <p class="mt-1 text-xs text-slate-600">Each ring uses its outer radius as the pin circle. Each non-empty ring gets its own layer(s): max 2,000 pins per layer, 10 layers, 20,000 pins.</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button id="preset-15k" type="button"
+                <button id="preset-8k" type="button"
                         class="btn btn-secondary rounded-lg">
-                  15,000 / 4 rings
+                  8,000 / 4 rings
                 </button>
                 <button id="preset-20k" type="button"
                         class="btn btn-secondary rounded-lg">
-                  20,000 / 5 rings
+                  20,000 / 10 rings
                 </button>
               </div>
             </div>
@@ -551,7 +551,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               </div>
               <div>
                 <label class="label" for="total-pins-input">Total pins</label>
-                <input id="total-pins-input" type="number" class="field" min="0" max="20000" step="1" value="15000" inputmode="numeric">
+                <input id="total-pins-input" type="number" class="field" min="0" max="20000" step="1" value="8000" inputmode="numeric">
                 <p class="mt-1.5 text-[11px] text-slate-600">Pins are distributed evenly across rings. Max 20,000 total.</p>
               </div>
             </div>
@@ -573,15 +573,15 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600">Ready to build</p>
                 <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-slate-900">15,000</span>
+                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-slate-900">8,000</span>
                   <span class="text-sm text-slate-600">pins</span>
                   <span class="text-slate-600">/</span>
-                  <span id="total-layers" class="text-sm font-semibold text-cyan-700">8 layers</span>
+                  <span id="total-layers" class="text-sm font-semibold text-cyan-700">4 layers</span>
                   <span class="text-slate-600">/</span>
                   <span id="ring-count" class="text-sm text-slate-600">4 rings</span>
                 </div>
                 <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-100">
-                  <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-violet-500 to-violet-500 transition-all duration-300" style="width: 75%"></div>
+                  <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-violet-500 to-violet-500 transition-all duration-300" style="width: 40%"></div>
                 </div>
                 <p id="summary-warning" class="mt-2 text-[11px] text-slate-600" aria-live="polite">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
               </div>
@@ -704,7 +704,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       const RING_COLORS = ['#0284c7', '#7c3aed', '#db2777', '#d97706', '#059669', '#e11d48', '#2563eb', '#9333ea', '#ea580c', '#16a34a'];
       const PRESET_RADII = {
         4: [[0, 1.5], [1.5, 4], [4, 8], [8, 15]],
-        5: [[0, 1.5], [1.5, 4], [4, 8], [8, 12], [12, 18]]
+        5: [[0, 1.5], [1.5, 4], [4, 8], [8, 12], [12, 18]],
+        10: [[0,1],[1,2],[2,3],[3,5],[5,7],[7,9],[9,12],[12,15],[15,18],[18,22]]
       };
       const PLACEHOLDER_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
       const PREVIEW_SUMMARY_CLASS = 'mb-2 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-800';
@@ -725,7 +726,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       let centerTimer = null;
       let centerSource = null;
       let hasMapCenter = false;
-      let rings = makePresetRings(15000, 4);
+      let rings = makePresetRings(8000, 4);
       let previewLayer = null;
       let previewActive = false;
       let previewBusy = false;
@@ -737,14 +738,21 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       }
 
       function makePresetRings(total, count) {
-        const radii = PRESET_RADII[count] || Array.from({ length: count }, (_, index) => [index * 3, (index + 1) * 3]);
-        const base = Math.floor(total / count);
-        const remainder = total % count;
-        return radii.map(([min, max], index) => ({
-          min: Number(min),
-          max: Number(max),
-          count: base + (index < remainder ? 1 : 0)
-        }));
+        const radii = PRESET_RADII[count] || Array.from({ length: count }, (_, index) => [index * 1.5, (index + 1) * 1.5]);
+        const safeCount = Math.max(1, Math.min(MAX_EDITOR_RINGS, Math.floor(Number(count) || 1)));
+        const safeTotal = Math.max(0, Math.min(MAX_PINS, Math.floor(Number(total) || 0), safeCount * CHUNK_SIZE));
+        const base = Math.floor(safeTotal / safeCount);
+        const remainder = safeTotal % safeCount;
+        return Array.from({ length: safeCount }, function (_, index) {
+          const pair = radii[index] || [index * 1.5, (index + 1) * 1.5];
+          const min = Number(pair[0]);
+          const max = Number(pair[1]);
+          return {
+            min: Number.isFinite(min) ? min : index * 1.5,
+            max: Number.isFinite(max) ? max : (index + 1) * 1.5,
+            count: Math.min(CHUNK_SIZE, base + (index < remainder ? 1 : 0))
+          };
+        });
       }
 
       function ringNumber(value, fallback) {
@@ -1969,10 +1977,17 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           showStatus('error', 'The editor supports up to ' + MAX_EDITOR_RINGS + ' rings. Remove a ring before adding another.');
           return;
         }
-        const total = clampInt($('total-pins-input') ? $('total-pins-input').value : totalPinCount(), 0, MAX_PINS, totalPinCount());
+        const currentTotal = totalPinCount();
         normalizeRingsForCount(rings.length + 1);
-        const distributed = distributePins(total, rings.length);
-        rings.forEach(function (ring, index) { ring.count = distributed[index] || 0; });
+        // New ring defaults to 2,000 pins; preserve existing ring counts.
+        rings[rings.length - 1].count = CHUNK_SIZE;
+        const cappedTotal = Math.min(MAX_PINS, rings.length * CHUNK_SIZE);
+        if (totalPinCount() > cappedTotal) {
+          // Safety: cap only if somehow over limits.
+          const distributed = distributePins(cappedTotal, rings.length);
+          rings.forEach(function (ring, index) { ring.count = distributed[index] || 0; });
+        }
+        if ($('total-pins-input')) $('total-pins-input').value = String(Math.min(MAX_PINS, totalPinCount()));
         syncRingControls();
         renderRings();
         updateSummary();
@@ -1980,7 +1995,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         drawCircles();
         const rows = document.querySelectorAll('[data-ring-index]');
         if (rows.length) rows[rows.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        showStatus('info', 'Added Ring ' + rings.length + '. Pins were redistributed evenly across all rings.');
+        showStatus('info', 'Added Ring ' + rings.length + ' with 2,000 pins (default). Adjust radius or pin counts as needed.');
       }
 
       function removeRing(index) {
@@ -2051,8 +2066,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
         $('citation-form').addEventListener('submit', handleSubmit);
         $('add-ring').addEventListener('click', addRing);
-        $('preset-15k').addEventListener('click', function () { applyPreset(15000, 4); });
-        $('preset-20k').addEventListener('click', function () { applyPreset(20000, 5); });
+        $('preset-8k').addEventListener('click', function () { applyPreset(8000, 4); });
+        $('preset-20k').addEventListener('click', function () { applyPreset(20000, 10); });
         $('ring-count-input').addEventListener('input', function () {
           const value = clampInt(this.value, 1, MAX_EDITOR_RINGS, rings.length || 1);
           this.value = String(value);
