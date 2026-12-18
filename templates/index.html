@@ -449,10 +449,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             <div class="mb-5 flex items-start justify-between gap-3">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">Step 1</p>
-                <h2 class="mt-1 text-base font-semibold text-slate-900">Business NAP details</h2>
-                <p class="mt-1 text-xs text-slate-600">These details are embedded in every KML pin and CSV row.</p>
+                <h2 class="mt-1 text-base font-semibold text-slate-900">Business details</h2>
+                <p class="mt-1 text-xs text-slate-600">Enter the business name for this map export.</p>
               </div>
-              <span class="hidden rounded-lg border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 sm:inline">NAP</span>
+              <span class="hidden rounded-lg border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 sm:inline">Info</span>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -460,28 +460,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                 <label class="label" for="business_name">Business name <span class="text-rose-700">*</span></label>
                 <input id="business_name" name="business_name" type="text" class="field" required maxlength="120"
                        autocomplete="organization" placeholder="Acme Emergency Plumbing">
-              </div>
-              <div class="sm:col-span-2">
-                <label class="label" for="address">Address</label>
-                <input id="address" name="address" type="text" class="field" maxlength="240"
-                       autocomplete="street-address" placeholder="123 Main Street, City, ST 00000">
-                <p class="mt-1.5 text-[11px] text-slate-600">Used in pin text only; addresses are not geocoded. Set the map center in Step 3.</p>
-              </div>
-              <div>
-                <label class="label" for="phone">Phone</label>
-                <input id="phone" name="phone" type="tel" class="field" maxlength="60"
-                       autocomplete="tel" placeholder="(555) 555-0100">
-              </div>
-              <div>
-                <label class="label" for="website">Website</label>
-                <input id="website" name="website" type="text" class="field" maxlength="500"
-                       inputmode="url" autocomplete="url" placeholder="https://example.com">
-              </div>
-              <div class="sm:col-span-2">
-                <label class="label" for="gmb_url">GMB / CID URL</label>
-                <input id="gmb_url" name="gmb_url" type="text" class="field" maxlength="500"
-                       inputmode="url" placeholder="https://maps.google.com/?cid=... or Google Business Profile link">
-                <p id="gmb-url-status" class="mt-1.5 text-[11px] text-slate-600" aria-live="polite">Optional Business Profile/CID link embedded in pins. Pasting a Google My Maps link here moves it to the center field and sets the map center.</p>
+                <p class="mt-1.5 text-[11px] text-slate-600">Used for the export name and pin labels. Set the map center in Step 3.</p>
               </div>
             </div>
           </div>
@@ -503,8 +482,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               <div>
                 <label class="label" for="description">Spin description</label>
                 <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000"
-                          placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with licensed technicians. Call {phone} or visit {website}."></textarea>
-                <p class="mt-1.5 text-[11px] text-slate-600">Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{address}</span>, <span class="text-slate-600">{phone}</span>, <span class="text-slate-600">{website}</span>, <span class="text-slate-600">{gmb_url}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>. Leave blank for an automatic NAP description.</p>
+                          placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with great service."></textarea>
+                <p class="mt-1.5 text-[11px] text-slate-600">Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>. Leave blank for an automatic description.</p>
               </div>
               <div class="rounded-xl border border-slate-200 bg-slate-100 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1007,10 +986,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         const context = {
           keyword: effectiveKeywords[0],
           business_name: businessName || 'Local Business',
-          address: $('address').value.trim(),
-          phone: $('phone').value.trim(),
-          website: $('website').value.trim(),
-          gmb_url: $('gmb_url').value.trim(),
+          address: '',
+          phone: '',
+          website: '',
+          gmb_url: '',
           center_lat: center ? center.lat.toFixed(6) : '',
           center_lng: center ? center.lng.toFixed(6) : ''
         };
@@ -1759,42 +1738,6 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         return false;
       }
 
-      function handleGmbUrlInput() {
-        const input = $('gmb_url');
-        const status = $('gmb-url-status');
-        const value = input.value.trim();
-        if (!status) return;
-        if (!isGoogleMyMapsUrl(value)) {
-          status.className = 'mt-1.5 text-[11px] text-slate-600';
-          status.textContent = 'Optional Business Profile/CID link embedded in pins. Pasting a Google My Maps link here moves it to the center field and sets the map center.';
-          setFieldInvalid(input, false);
-          return;
-        }
-        const parsed = parseCoordinates(value);
-        if (!parsed) {
-          status.className = 'mt-1.5 text-[11px] text-rose-700';
-          status.textContent = 'This Google My Maps link has no usable ll=latitude,longitude center. Enter center coordinates in Step 3 or click the map.';
-          setFieldInvalid(input, false);
-          return;
-        }
-        input.value = '';
-        input.dataset.touched = '1';
-        setFieldInvalid(input, false);
-        const centerInput = $('paste_coords');
-        centerInput.value = value;
-        setFieldInvalid(centerInput, false);
-        setCenter(parsed.lat, parsed.lng, { pan: true, fit: true, source: 'url' });
-        const pasteStatus = $('paste-status');
-        if (pasteStatus) {
-          pasteStatus.className = 'mt-1.5 text-[11px] text-emerald-700';
-          pasteStatus.innerHTML = 'Parsed <span class="font-mono">ll=</span> center from the Google My Maps link (map ID ignored): <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span>';
-        }
-        status.className = 'mt-1.5 text-[11px] text-emerald-700';
-        status.textContent = 'Moved this Google My Maps link to Step 3 and set the center to ' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + ' from ll=.';
-        invalidatePreview();
-        updateCitationPreview();
-      }
-
       function filenameFromDisposition(header) {
         if (!header) return null;
         let match = header.match(/filename\*=UTF-8''([^;]+)/i);
@@ -1906,10 +1849,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         const mapUrl = helperParsed && center && sameCenter(helperParsed, center) ? helperValue : '';
         return {
           business_name: $('business_name').value.trim(),
-          address: $('address').value.trim(),
-          phone: $('phone').value.trim(),
-          website: $('website').value.trim(),
-          gmb_url: $('gmb_url').value.trim(),
+          address: '',
+          phone: '',
+          website: '',
+          gmb_url: '',
           map_url: mapUrl,
           keywords: $('keywords').value.trim(),
           description: $('description').value,
@@ -2165,7 +2108,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           }
         });
 
-        ['business_name', 'address', 'phone', 'website', 'gmb_url', 'keywords', 'description'].forEach(function (id) {
+        ['business_name', 'keywords', 'description'].forEach(function (id) {
           const input = $(id);
           input.addEventListener('input', function () {
             input.dataset.touched = '1';
@@ -2173,7 +2116,6 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               updateRequiredFieldValidity(false);
               invalidatePreview();
             }
-            if (id === 'gmb_url') handleGmbUrlInput();
             if (id === 'keywords') {
               const tooMany = parseKeywordList(input.value).length > MAX_KEYWORDS;
               setFieldInvalid(input, tooMany || input.value.length > MAX_KEYWORDS_TEXT_LENGTH);
@@ -2203,7 +2145,6 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         });
 
         if ($('paste_coords').value.trim()) handlePasteInput(false);
-        if ($('gmb_url').value.trim()) handleGmbUrlInput();
 
         $('rings').addEventListener('input', handleRingInput);
         $('rings').addEventListener('click', handleRingClick);
