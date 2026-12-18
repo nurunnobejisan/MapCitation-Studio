@@ -480,10 +480,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                 <p class="mt-1.5 text-[11px] text-slate-600">Each pin receives one keyword, balanced evenly and shuffled across the export. Duplicates are removed automatically. Up to 30 keywords.</p>
               </div>
               <div>
-                <label class="label" for="description">Spin description</label>
-                <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000"
+                <label class="label" for="description">Business description <span class="text-rose-700">*</span></label>
+                <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000" required
                           placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with great service."></textarea>
-                <p class="mt-1.5 text-[11px] text-slate-600">Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>. Leave blank for an automatic description.</p>
+                <p class="mt-1.5 text-[11px] text-slate-600">Required. Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>.</p>
               </div>
               <div class="rounded-xl border border-slate-200 bg-slate-100 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -995,12 +995,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         };
         let template = $('description').value.trim();
         let rendered;
-        if (!template && !businessName) {
+        if (!template) {
           rendered = { text: '', unknown: [] };
-          preview.textContent = 'Enter a business name to preview the automatic NAP description.';
+          preview.textContent = 'Enter a business description to preview it here.';
           preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed italic text-slate-600';
         } else {
-          if (!template) template = defaultDescriptionTemplate(context);
           rendered = renderDescriptionTemplate(template, context);
           preview.textContent = rendered.text;
           preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-800';
@@ -1765,6 +1764,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         const businessName = businessNameInput.value.trim();
         if (!businessName) {
           return { message: 'Enter a business name before generating the ZIP.', focus: businessNameInput };
+        }
+        const descriptionInput = $('description');
+        const description = descriptionInput.value.trim();
+        if (!description) {
+          return { message: 'Enter a business description before generating the ZIP.', focus: descriptionInput };
         }
         const latInput = $('center_lat');
         const lngInput = $('center_lng');
