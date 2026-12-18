@@ -1,0 +1,234 @@
+# MapCitation Studio
+
+**Zero-cost, zero-API-key multi-circle Google My Maps citation generator.**
+
+MapCitation Studio turns a business's NAP details, target keywords and a center latitude/longitude into a single-upload KML file of up to **20,000 proximity pins** (15,000 by default). Pins are distributed evenly across configurable concentric rings, split into KML folders of at most **2,000 pins**, and packaged with per-layer CSV backups and a step-by-step upload guide in one ZIP.
+
+Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.google.com/maps/d/) and every layer imports together.
+
+![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Zero API keys](https://img.shields.io/badge/API%20keys-%240-22c55e?style=flat-square)
+
+---
+
+## Features
+
+- **Area-uniform annulus sampling** — `r = sqrt(uniform(min_r², max_r²))` spreads pins evenly across each ring instead of clustering them near the center.
+- **Longitude cosine correction** — the spherical destination calculation uses `cos(center_latitude)` so east/west distances are accurate at any latitude.
+- **Configurable concentric rings** — 4-ring 15,000-pin and 5-ring 20,000-pin presets, plus add/remove/edit ring controls in the browser.
+- **Keyword spinning** — comma-separated keywords rotate randomly across pins and replace `{keyword}` (plus `{business_name}`, `{address}`, `{phone}`, `{website}`, `{gmb_url}`) in the description.
+- **My Maps-safe layer chunking** — pins are split into folders of at most 2,000, with at most 10 layers for the 20,000-pin ceiling. Every layer gets a distinct color-coded paddle icon `<Style>`.
+- **Fits Google's 5 MB KML upload limit** — the builder uses full pin balloons (spun description + NAP details) when they fit, falls back to spun descriptions trimmed evenly with an ellipsis, and guarantees the final KML stays at or below 5 MB. The untrimmed descriptions and all NAP columns remain in the CSV layers.
+- **One-click ZIP** — contains:
+  - `MASTER_UPLOAD_THIS_FILE.kml` (all folders/layers in one file)
+  - `csv_layers/layer_1.csv ... layer_N.csv` (backup / individual imports)
+  - `HOW_TO_UPLOAD.txt` (plain-English upload guide)
+- **Dark-mode dashboard** — Tailwind CSS CDN, Leaflet.js CDN, key-free OpenStreetMap tiles (dark CSS filter), paste-coordinate helper, click-on-map center selection, live translucent ring preview, live pin/layer counters.
+- **No paid APIs, no database, no background worker** — generation happens in memory and returns a streamed ZIP.
+
+## Quick start
+
+```bash
+git clone https://github.com/nurunnobejisan/MapCitation-Studio.git
+cd MapCitation-Studio
+
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+uvicorn app.main:app --reload
+```
+
+Open <http://127.0.0.1:8000>.
+
+### Docker
+
+```bash
+docker build -t mapcitation-studio .
+docker run --rm -p 8000:8000 mapcitation-studio
+```
+
+The image runs as a non-root user and includes a `/health` healthcheck.
+
+## How to use
+
+1. Enter the **business name** (required) plus address, phone, website and GMB/CID URL.
+2. Enter comma-separated **keywords** and a **spin description** containing `{keyword}`.
+3. Set the **center** by pasting `25.7826, -80.1341` (or a Google Maps URL), typing latitude/longitude, or clicking the map.
+4. Pick the **15,000 / 4 rings** or **20,000 / 5 rings** preset, or add/remove rings and edit inner km, outer km and pin count. The map redraws the rings live.
+5. Click **Generate ZIP**. The browser downloads `MapCitation_Studio_<business>.zip`.
+6. Unzip it, open [google.com/maps/d/](https://www.google.com/maps/d/), create a map, click **Import**, and choose `MASTER_UPLOAD_THIS_FILE.kml`.
+
+### Default rings
+
+| Preset | Ring 1 | Ring 2 | Ring 3 | Ring 4 | Ring 5 | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15,000 pins / 4 rings | 0–1.5 km (3,750) | 1.5–4 km (3,750) | 4–8 km (3,750) | 8–15 km (3,750) | — | 15,000 |
+| 20,000 pins / 5 rings | 0–1.5 km (4,000) | 1.5–4 km (4,000) | 4–8 km (4,000) | 8–12 km (4,000) | 12–18 km (4,000) | 20,000 |
+
+### Google My Maps limits
+
+- Maximum **10 layers** and **20,000 pins** per map.
+- This app chunks every export into folders of **2,000 pins** maximum, so 20,000 pins become exactly 10 layers.
+- If your existing map already has layers, create a new map or delete old layers first.
+- If a KML import fails, import each `csv_layers/layer_N.csv` separately. Each CSV is also capped at 2,000 rows.
+- Re-importing the same pins creates duplicates.
+
+## API
+
+### `GET /`
+
+Serves the dashboard.
+
+### `GET /health`
+
+```json
+{
+  "status": "ok",
+  "service": "mapcitation-studio",
+  "version": "1.0.0",
+  "max_pins": 20000,
+  "max_layers": 10,
+  "chunk_size": 2000
+}
+```
+
+### `POST /api/generate`
+
+Request body (JSON):
+
+```json
+{
+  "business_name": "Acme Emergency Plumbing",
+  "address": "123 Main Street, Miami, FL 33101",
+  "phone": "(305) 555-0100",
+  "website": "https://example.com",
+  "gmb_url": "https://maps.google.com/?cid=1234567890",
+  "keywords": "emergency plumber, drain cleaning, water heater repair",
+  "description": "Need {keyword}? Acme Plumbing serves the area 24/7. Call {phone}.",
+  "center_lat": 25.7826,
+  "center_lng": -80.1341,
+  "rings": [
+    { "min_km": 0, "max_km": 1.5, "count": 3750 },
+    { "min_km": 1.5, "max_km": 4, "count": 3750 },
+    { "min_km": 4, "max_km": 8, "count": 3750 },
+    { "min_km": 8, "max_km": 15, "count": 3750 }
+  ]
+}
+```
+
+- `rings` is optional; omitting it uses the 15,000-pin 4-ring default.
+- Ring keys `inner_km` / `outer_km` / `pins` are accepted as friendly aliases for `min_km` / `max_km` / `count`.
+- `keywords` may be a comma-separated string or an array of strings.
+- `seed` is optional and makes generation reproducible (useful for tests).
+
+Success response: `200 OK`, `Content-Type: application/zip`, `Content-Disposition: attachment; filename="MapCitation_Studio_<sanitised-business-name>.zip"`. Response headers `X-Total-Pins` and `X-Total-Layers` report the generated totals.
+
+Validation errors return `400 Bad Request` with a JSON body such as:
+
+```json
+{ "detail": "Total pins must be between 1 and 20,000. Received 20,001." }
+```
+
+Validated rules:
+
+- `business_name` is required.
+- `center_lat` is `-90..90` and `center_lng` is `-180..180`.
+- Every ring has `0 <= min_km < max_km` and `count >= 0`.
+- Total pins across all rings is `1..20,000`.
+- The resulting layer count is at most 10.
+- Non-finite radii or coordinates are rejected.
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "business_name": "Acme Plumbing",
+    "center_lat": 25.7826,
+    "center_lng": -80.1341,
+    "keywords": "emergency plumber, drain cleaning",
+    "description": "Need {keyword}? Call {phone}.",
+    "rings": [
+      {"min_km": 0, "max_km": 1.5, "count": 150},
+      {"min_km": 1.5, "max_km": 4, "count": 100}
+    ]
+  }' \
+  --output acme-citations.zip
+```
+
+## Project structure
+
+```text
+.
+├── app/
+│   ├── __init__.py
+│   ├── generator.py          # Annulus sampling, KML/CSV/ZIP generation
+│   └── main.py               # FastAPI app, validation, streaming download
+├── templates/
+│   └── index.html            # Dark dashboard (Tailwind CDN + Leaflet CDN)
+├── tests/
+│   └── test_generator.py     # Unit + API tests
+├── conftest.py               # Makes the repo root importable for pytest
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+├── requirements.txt
+├── LICENSE
+└── README.md
+```
+
+## Testing
+
+```bash
+pytest tests/test_generator.py -q
+```
+
+The suite covers:
+
+- annulus radius bounds, area-uniform sampling and longitude cosine correction
+- invalid argument handling and keyword/description spinning
+- 2,000-pin KML folder chunking (4,500 pins → 2,000 / 2,000 / 500)
+- XML validity and escaping
+- ZIP contents, CSV row counts and the upload guide
+- 20,000-pin / 10-layer ceiling
+- KML placement balloons (full NAP details) and the 5 MB size guard with description trimming while CSV backups stay complete
+- API success, 400 validation errors, default rings, aliases and filename sanitization
+
+## Design notes
+
+### Why global 2,000-pin chunks?
+
+The KML layer is the unit Google My Maps imports, and each map may have at most 10 layers. Chunking the flattened pin list into global 2,000-pin folders guarantees `ceil(total / 2000) <= 10` for every valid request, even when the ring configuration has many small rings. Ring membership is preserved in the folder labels and in the CSV columns (`ring`, `ring_inner_km`, `ring_outer_km`).
+
+### KML details
+
+- Root namespace: `http://www.opengis.net/kml/2.2`.
+- One `<Style id="layer_N_style">` per folder with a distinct Google paddle icon and KML color (`aabbggrr`).
+- `<Folder id="layer_N">` contains at most 2,000 `<Placemark>` elements.
+- Coordinates are emitted as `longitude,latitude,0` with 7 decimal places.
+- All user text is XML-sanitised and escaped by `xml.etree.ElementTree`.
+- The document description contains the NAP summary and the google.com/maps/d/ upload link.
+- Placemark balloons are chosen adaptively to respect Google's 5 MB unzipped KML limit (`KML_MAX_BYTES = 5 * 1024 * 1024`):
+  1. Full balloon (spun description + keyword, business, address, phone, website, GMB URL and ring) when the file fits.
+  2. Spun description only, trimmed evenly with `...` to the remaining byte budget when full balloons would exceed 5 MB (typical for 15,000–20,000 verbose pins).
+  3. Minimal KML with compact pin names and no descriptions if even spun descriptions cannot fit (never reached for valid <= 20,000-pin requests, because the compact base KML is ~3 MB).
+- In every case the complete, untrimmed spun descriptions and full NAP columns are preserved in `csv_layers/layer_N.csv`.
+
+### Security and privacy
+
+- Business name is sanitised to an ASCII slug before entering `Content-Disposition`.
+- Invalid XML control characters are stripped before KML output.
+- Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and a restrictive `Permissions-Policy`.
+- Generation is entirely in memory; no business data is written to disk or sent to a third party by the backend.
+- The dashboard loads Tailwind, Leaflet and OpenStreetMap tiles directly in the browser. Review their usage policies for high-traffic public deployments; for very large audiences, self-host or use a tile provider.
+
+### Responsible use
+
+The generated pins are **proximity/citation test points** around a center, not real business locations. Do not create fake Google Business Profiles, misleading listings, or spam. Follow Google's terms and local advertising rules. This project is not affiliated with Google.
+
+## License
+
+MIT. See `LICENSE` if present in the repository.

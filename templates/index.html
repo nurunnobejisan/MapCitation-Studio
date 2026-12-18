@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Generate up to 20,000 multi-circle Google My Maps citation pins with a single KML upload. Zero paid API keys.">
+  <title>MapCitation Studio - Multi-Circle Google My Maps Citations</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2322d3ee' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f472b6'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif']
+          },
+          boxShadow: {
+            glow: '0 0 40px rgba(34, 211, 238, 0.12)'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root { color-scheme: dark; }
+    html { scroll-behavior: smooth; }
+    body {
+      background:
+        radial-gradient(1100px 600px at 8% -8%, rgba(34, 211, 238, 0.10), transparent 60%),
+        radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.10), transparent 55%),
+        #020617;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.58));
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(14px);
+    }
+    .field {
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(71, 85, 105, 0.75);
+      background: rgba(2, 6, 23, 0.66);
+      padding: 0.62rem 0.8rem;
+      font-size: 0.875rem;
+      color: #f1f5f9;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    }
+    .field::placeholder { color: #475569; }
+    .field:focus {
+      border-color: rgba(34, 211, 238, 0.75);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.13);
+      background: rgba(2, 6, 23, 0.9);
+    }
+    .field[aria-invalid="true"] {
+      border-color: rgba(251, 113, 133, 0.9);
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12);
+    }
+    .label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .ring-dot {
+      width: 0.72rem;
+      height: 0.72rem;
+      border-radius: 9999px;
+      flex: none;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.045);
+    }
+    .spinner {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-top-color: #fff;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .center-marker { background: transparent; border: 0; }
+    .center-marker span {
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 2px solid #22d3ee;
+      background: rgba(34, 211, 238, 0.24);
+      box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.12), 0 0 28px rgba(34, 211, 238, 0.8);
+      animation: centerPulse 2s ease-in-out infinite;
+    }
+    @keyframes centerPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.82); opacity: 0.72; }
+    }
+    #map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #0f172a; }
+    .leaflet-container { font-family: inherit; background: #0f172a; }
+    /* Key-free OpenStreetMap tiles, darkened to match the dashboard. */
+    .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.78); }
+    .leaflet-control-attribution {
+      background: rgba(2, 6, 23, 0.82) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: #22d3ee !important; }
+    .leaflet-bar a, .leaflet-bar a:hover {
+      background: #0f172a !important;
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+    .leaflet-control-scale-line {
+      background: rgba(2, 6, 23, 0.72) !important;
+      color: #cbd5e1 !important;
+      border-color: #64748b !important;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .ring-scroll { max-height: 38rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+    .ring-scroll::-webkit-scrollbar { width: 6px; }
+    .ring-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .ring-input { padding: 0.42rem 0.6rem; font-size: 0.78rem; }
+    @media (max-width: 640px) { #map { height: 340px; } }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased selection:bg-cyan-400/25">
+  <header class="border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <div class="flex items-center gap-3">
+        <div class="grid h-11 w-11 flex-none place-items-center rounded-2xl border border-cyan-400/25 bg-cyan-400/10 shadow-glow">
+          <svg viewBox="0 0 64 64" class="h-7 w-7" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="25" stroke="#22d3ee" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="16" stroke="#a78bfa" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="7" fill="#f472b6"/>
+            <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white sm:text-xl">MapCitation Studio</h1>
+          <p class="text-xs text-slate-400">Multi-circle Google My Maps citation generator</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-emerald-300">Zero API keys</span>
+        <span class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2.5 py-1 text-cyan-300">20,000 pins</span>
+        <span class="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-violet-300">1-click KML</span>
+        <span class="rounded-full border border-slate-500/20 bg-slate-500/10 px-2.5 py-1 text-slate-300">CSV backups</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div class="grid gap-6 lg:grid-cols-12">
+      <section class="lg:col-span-7">
+        <form id="citation-form" class="space-y-5" novalidate>
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+            <div class="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-400">Step 1</p>
+                <h2 class="mt-1 text-base font-semibold text-white">Business NAP details</h2>
+                <p class="mt-1 text-xs text-slate-400">These details are embedded in every KML pin and CSV row.</p>
+              </div>
+              <span class="hidden rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] font-semibold text-slate-400 sm:inline">NAP</span>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label class="label" for="business_name">Business name <span class="text-rose-400">*</span></label>
+                <input id="business_name" name="business_name" type="text" class="field" required
+                       autocomplete="organization" placeholder="Acme Emergency Plumbing">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="label" for="address">Address</label>
+                <input id="address" name="address" type="text" class="field"
+                       autocomplete="street-address" placeholder="123 Main Street, Miami, FL 33101">
+              </div>
+              <div>
+                <label class="label" for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" class="field"
+                       autocomplete="tel" placeholder="(305) 555-0100">
+              </div>
+              <div>
+                <label class="label" for="website">Website</label>
+                <input id="website" name="website" type="text" class="field"
+                       inputmode="url" autocomplete="url" placeholder="https://example.com">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="label" for="gmb_url">GMB / CID URL</label>
+                <input id="gmb_url" name="gmb_url" type="text" class="field"
+                       inputmode="url" placeholder="https://maps.google.com/?cid=... or Google Business Profile link">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+            <div class="mb-5">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-400">Step 2</p>
+              <h2 class="mt-1 text-base font-semibold text-white">Citation content</h2>
+              <p class="mt-1 text-xs text-slate-400">Keywords rotate across pins. Use <code class="rounded bg-slate-800 px-1 py-0.5 text-[11px] text-cyan-300">{keyword}</code> in the description to spin unique copy.</p>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="label" for="keywords">Comma-separated keywords</label>
+                <input id="keywords" name="keywords" type="text" class="field"
+                       placeholder="emergency plumber, drain cleaning, water heater repair, 24 hour plumber">
+                <p class="mt-1.5 text-[11px] text-slate-500">Each pin randomly receives one keyword. Duplicates are removed automatically.</p>
+              </div>
+              <div>
+                <label class="label" for="description">Spin description</label>
+                <textarea id="description" name="description" rows="4" class="field resize-y"
+                          placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with licensed technicians. Call {phone} or visit {website}."></textarea>
+                <p class="mt-1.5 text-[11px] text-slate-500">Supported placeholders: <span class="text-slate-400">{keyword}</span>, <span class="text-slate-400">{business_name}</span>, <span class="text-slate-400">{address}</span>, <span class="text-slate-400">{phone}</span>, <span class="text-slate-400">{website}</span>, <span class="text-slate-400">{gmb_url}</span>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+            <div class="mb-5">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-400">Step 3</p>
+              <h2 class="mt-1 text-base font-semibold text-white">Center location</h2>
+              <p class="mt-1 text-xs text-slate-400">Paste Google Maps coordinates or click anywhere on the map.</p>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="label" for="paste_coords">Paste coordinates helper</label>
+                <div class="flex gap-2">
+                  <input id="paste_coords" type="text" class="field flex-1"
+                         placeholder="25.7826, -80.1341 or a Google Maps URL">
+                  <button id="parse-coords" type="button"
+                          class="flex-none rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                    Use
+                  </button>
+                </div>
+                <p id="paste-status" class="mt-1.5 text-[11px] text-slate-500">Pasting a value such as <span class="text-slate-400">25.7826, -80.1341</span> fills both fields automatically.</p>
+              </div>
+
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label class="label" for="center_lat">Center latitude <span class="text-rose-400">*</span></label>
+                  <input id="center_lat" name="center_lat" type="number" class="field" required
+                         step="any" min="-90" max="90" value="25.7826" inputmode="decimal">
+                </div>
+                <div>
+                  <label class="label" for="center_lng">Center longitude <span class="text-rose-400">*</span></label>
+                  <input id="center_lng" name="center_lng" type="number" class="field" required
+                         step="any" min="-180" max="180" value="-80.1341" inputmode="decimal">
+                </div>
+              </div>
+              <div class="flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/50 px-3 py-2 text-[11px] text-slate-400">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 flex-none text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                </svg>
+                <span>Click the map to move the center. Circles redraw instantly.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">Step 4</p>
+                <h2 class="mt-1 text-base font-semibold text-white">Concentric rings</h2>
+                <p class="mt-1 text-xs text-slate-400">Inner and outer radius in kilometres. Up to 20,000 total pins.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="preset-15k" type="button"
+                        class="rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                  15,000 / 4 rings
+                </button>
+                <button id="preset-20k" type="button"
+                        class="rounded-lg border border-violet-400/25 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-400/20 focus:outline-none focus:ring-2 focus:ring-violet-400/30">
+                  20,000 / 5 rings
+                </button>
+              </div>
+            </div>
+
+            <div id="rings" class="ring-scroll mt-4 space-y-2.5 pr-1"></div>
+
+            <button id="add-ring" type="button"
+                    class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950/40 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/5 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+              </svg>
+              Add ring
+            </button>
+          </div>
+
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20 sm:p-6">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Ready to build</p>
+                <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-white">15,000</span>
+                  <span class="text-sm text-slate-400">pins</span>
+                  <span class="text-slate-600">/</span>
+                  <span id="total-layers" class="text-sm font-semibold text-cyan-300">8 layers</span>
+                  <span class="text-slate-600">/</span>
+                  <span id="ring-count" class="text-sm text-slate-400">4 rings</span>
+                </div>
+                <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-800">
+                  <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all duration-300" style="width: 75%"></div>
+                </div>
+                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500">Fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
+              </div>
+              <button id="generate-btn" type="submit"
+                      class="group flex w-full flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+                <svg id="btn-icon" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="btn-spinner" class="spinner hidden"></span>
+                <span id="btn-label">Generate ZIP</span>
+              </button>
+            </div>
+            <div id="status" class="mt-4 hidden rounded-xl border p-3.5 text-xs leading-relaxed" role="status" aria-live="polite"></div>
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500">
+              <span>KML folders: max 2,000 pins</span>
+              <span>Layers: max 10</span>
+              <span>ZIP: KML + CSV + guide</span>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <aside class="lg:col-span-5">
+        <div class="sticky top-6 space-y-4">
+          <div class="panel overflow-hidden rounded-2xl shadow-2xl shadow-black/20">
+            <div class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <div class="flex items-center gap-2">
+                <span class="relative flex h-2 w-2">
+                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
+                  <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                </span>
+                <p class="text-xs font-semibold text-slate-200">Live ring preview</p>
+              </div>
+              <button id="fit-map" type="button"
+                      class="rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                Fit rings
+              </button>
+            </div>
+            <div class="relative p-2">
+              <div id="map" aria-label="Map showing the citation center and concentric rings"></div>
+              <div class="pointer-events-none absolute left-4 top-4 rounded-lg border border-white/10 bg-slate-950/80 px-2.5 py-1.5 text-[10px] font-medium text-slate-300 shadow-lg backdrop-blur">
+                Click map to set center
+              </div>
+            </div>
+            <div class="border-t border-white/10 px-4 py-3">
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Ring legend</p>
+                <p id="center-display" class="font-mono text-[10px] text-slate-400">25.782600, -80.134100</p>
+              </div>
+              <div id="map-legend" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <div class="panel rounded-2xl p-5 shadow-2xl shadow-black/20">
+            <div class="flex items-center gap-2">
+              <div class="grid h-8 w-8 place-items-center rounded-lg border border-cyan-400/20 bg-cyan-400/10">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h2 class="text-sm font-semibold text-white">How the export works</h2>
+            </div>
+            <ol class="mt-3 space-y-2.5 text-xs text-slate-400">
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">1</span><span>Area-uniform annulus sampling spreads pins evenly across each ring.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">2</span><span>Pins are split into KML folders of at most 2,000, with a distinct color-coded paddle icon per layer.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">3</span><span>Upload <span class="font-mono text-[10px] text-slate-300">MASTER_UPLOAD_THIS_FILE.kml</span> once at google.com/maps/d/ and every layer imports together.</span></li>
+              <li class="flex gap-2.5"><span class="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-slate-800 text-[10px] font-bold text-cyan-300">4</span><span>The ZIP also includes per-layer CSV backups and a step-by-step upload guide.</span></li>
+            </ol>
+            <div class="mt-4 rounded-xl border border-amber-400/15 bg-amber-400/5 px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/80">
+              <strong class="font-semibold text-amber-200">Limits:</strong> Google My Maps supports 10 layers and 20,000 pins per map. This generator keeps every export inside that ceiling.
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <footer class="mt-8 border-t border-white/10 bg-slate-950/60">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-[11px] text-slate-500 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <p>MapCitation Studio - zero-cost, zero-API-key citation exports. Not affiliated with Google.</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span>Leaflet + OpenStreetMap tiles</span>
+        <span class="hidden text-slate-700 sm:inline">/</span>
+        <span>Tailwind CSS CDN</span>
+        <span class="hidden text-slate-700 sm:inline">/</span>
+        <span>FastAPI</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_PINS = 20000;
+      const MAX_LAYERS = 10;
+      const CHUNK_SIZE = 2000;
+      const DEFAULT_CENTER = { lat: 25.7826, lng: -80.1341 };
+      const RING_COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#60a5fa', '#c084fc', '#f97316', '#4ade80'];
+      const PRESET_RADII = {
+        4: [[0, 1.5], [1.5, 4], [4, 8], [8, 15]],
+        5: [[0, 1.5], [1.5, 4], [4, 8], [8, 12], [12, 18]]
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const fmt = (value) => Number(value || 0).toLocaleString('en-US');
+      const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => escapeMap[char]);
+
+      let map = null;
+      let centerMarker = null;
+      let ringLayers = [];
+      let isGenerating = false;
+      let centerTimer = null;
+      let rings = makePresetRings(15000, 4);
+
+      function makePresetRings(total, count) {
+        const radii = PRESET_RADII[count] || Array.from({ length: count }, (_, index) => [index * 3, (index + 1) * 3]);
+        const base = Math.floor(total / count);
+        const remainder = total % count;
+        return radii.map(([min, max], index) => ({
+          min: Number(min),
+          max: Number(max),
+          count: base + (index < remainder ? 1 : 0)
+        }));
+      }
+
+      function ringNumber(value, fallback) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : fallback;
+      }
+
+      function normalizeLng(lng) {
+        return ((lng + 180) % 360 + 360) % 360 - 180;
+      }
+
+      function readCenter() {
+        const lat = parseFloat($('center_lat').value);
+        const lng = parseFloat($('center_lng').value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+        return { lat, lng };
+      }
+
+      function initMap() {
+        if (typeof L === 'undefined') {
+          showStatus('error', 'The map library could not load. You can still enter coordinates and generate the ZIP.');
+          return;
+        }
+        map = L.map('map', { zoomControl: true, attributionControl: true })
+          .setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], 11);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19
+        }).addTo(map);
+        const centerIcon = L.divIcon({
+          className: 'center-marker',
+          html: '<span></span>',
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+        centerMarker = L.marker([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], {
+          icon: centerIcon,
+          draggable: true,
+          keyboard: false
+        }).addTo(map);
+        centerMarker.on('dragend', function () {
+          const point = centerMarker.getLatLng();
+          setCenter(point.lat, point.lng, { pan: false });
+        });
+        map.on('click', function (event) {
+          setCenter(event.latlng.lat, event.latlng.lng, { pan: false });
+        });
+        L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+        setTimeout(function () {
+          if (!map) return;
+          map.invalidateSize();
+          fitRings();
+        }, 120);
+      }
+
+      function setCenter(lat, lng, options) {
+        const opts = options || {};
+        const safeLat = Math.max(-90, Math.min(90, Number(lat)));
+        const safeLng = normalizeLng(Number(lng));
+        if (!Number.isFinite(safeLat) || !Number.isFinite(safeLng)) return;
+        $('center_lat').value = Number(safeLat.toFixed(6));
+        $('center_lng').value = Number(safeLng.toFixed(6));
+        $('center-display').textContent = safeLat.toFixed(6) + ', ' + safeLng.toFixed(6);
+        if (centerMarker) centerMarker.setLatLng([safeLat, safeLng]);
+        if (map && opts.pan !== false) map.panTo([safeLat, safeLng], { animate: true });
+        drawCircles();
+        updateSummary();
+      }
+
+      function syncCenterFromInputs() {
+        const center = readCenter();
+        if (!center) {
+          updateSummary();
+          return;
+        }
+        $('center-display').textContent = center.lat.toFixed(6) + ', ' + center.lng.toFixed(6);
+        if (centerMarker) centerMarker.setLatLng([center.lat, center.lng]);
+        if (map) map.panTo([center.lat, center.lng], { animate: true });
+        drawCircles();
+        updateSummary();
+      }
+
+      function scheduleCenterSync() {
+        clearTimeout(centerTimer);
+        centerTimer = setTimeout(syncCenterFromInputs, 220);
+      }
+
+      function drawCircles() {
+        if (!map) return;
+        ringLayers.forEach(function (layer) {
+          if (map.hasLayer(layer)) map.removeLayer(layer);
+        });
+        ringLayers = [];
+        const center = readCenter();
+        if (!center) return;
+        rings.forEach(function (ring, index) {
+          const min = Number(ring.min);
+          const max = Number(ring.max);
+          if (!Number.isFinite(min) || !Number.isFinite(max) || max <= 0 || max <= min) return;
+          const color = RING_COLORS[index % RING_COLORS.length];
+          const outer = L.circle([center.lat, center.lng], {
+            radius: max * 1000,
+            color: color,
+            weight: 2,
+            opacity: 0.9,
+            fillColor: color,
+            fillOpacity: 0.055,
+            interactive: false
+          }).addTo(map);
+          ringLayers.push(outer);
+          if (min > 0) {
+            const inner = L.circle([center.lat, center.lng], {
+              radius: min * 1000,
+              color: color,
+              weight: 1.2,
+              opacity: 0.68,
+              dashArray: '5 5',
+              fill: false,
+              interactive: false
+            }).addTo(map);
+            ringLayers.push(inner);
+          }
+        });
+      }
+
+      function fitRings() {
+        if (!map) return;
+        const center = readCenter();
+        if (!center) return;
+        const maxKm = Math.max.apply(null, rings.map(function (ring) { return Number(ring.max); }).filter(Number.isFinite));
+        if (!Number.isFinite(maxKm) || maxKm <= 0) {
+          map.setView([center.lat, center.lng], 13);
+          return;
+        }
+        const probe = L.circle([center.lat, center.lng], { radius: maxKm * 1000, interactive: false }).addTo(map);
+        const bounds = probe.getBounds();
+        map.removeLayer(probe);
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+      }
+
+      function renderRings() {
+        const container = $('rings');
+        container.innerHTML = rings.map(function (ring, index) {
+          const color = RING_COLORS[index % RING_COLORS.length];
+          const disabled = rings.length === 1;
+          const minValue = Number.isFinite(Number(ring.min)) ? Number(ring.min) : '';
+          const maxValue = Number.isFinite(Number(ring.max)) ? Number(ring.max) : '';
+          const countValue = Number.isFinite(Number(ring.count)) ? Number(ring.count) : '';
+          return '' +
+            '<div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3" data-ring-index="' + index + '">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex min-w-0 items-center gap-2">' +
+                  '<span class="ring-dot" style="background:' + color + '"></span>' +
+                  '<span class="truncate text-[11px] font-bold uppercase tracking-wider text-slate-300">Ring ' + (index + 1) + '</span>' +
+                '</div>' +
+                '<button type="button" data-action="remove-ring" data-index="' + index + '" aria-label="Remove ring ' + (index + 1) + '" ' + (disabled ? 'disabled ' : '') +
+                  'class="rounded-lg p-1.5 text-slate-500 transition ' + (disabled ? 'cursor-not-allowed opacity-30' : 'hover:bg-rose-400/10 hover:text-rose-300') + ' focus:outline-none focus:ring-2 focus:ring-rose-400/30">' +
+                  '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13M10 11v6M14 11v6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                '</button>' +
+              '</div>' +
+              '<div class="mt-2 grid grid-cols-3 gap-2">' +
+                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Inner km</span>' +
+                  '<input type="number" data-field="min" value="' + minValue + '" step="0.1" min="0" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' inner radius in kilometres"></label>' +
+                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Outer km</span>' +
+                  '<input type="number" data-field="max" value="' + maxValue + '" step="0.1" min="0.1" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' outer radius in kilometres"></label>' +
+                '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-500">Pins</span>' +
+                  '<input type="number" data-field="count" value="' + countValue + '" step="1" min="0" max="20000" inputmode="numeric" class="field ring-input" aria-label="Ring ' + (index + 1) + ' pin count"></label>' +
+              '</div>' +
+            '</div>';
+        }).join('');
+      }
+
+      function updateLegend() {
+        const legend = $('map-legend');
+        legend.innerHTML = rings.map(function (ring, index) {
+          const color = RING_COLORS[index % RING_COLORS.length];
+          const min = Number(ring.min);
+          const max = Number(ring.max);
+          const count = Number(ring.count);
+          const range = (Number.isFinite(min) ? fmt(min) : '?') + '-' + (Number.isFinite(max) ? fmt(max) : '?') + ' km';
+          return '<div class="flex items-center gap-2 text-[11px]">' +
+            '<span class="ring-dot" style="background:' + color + '"></span>' +
+            '<span class="font-medium text-slate-300">Ring ' + (index + 1) + '</span>' +
+            '<span class="text-slate-500">' + range + '</span>' +
+            '<span class="ml-auto font-mono text-slate-400">' + (Number.isFinite(count) ? fmt(count) : '?') + '</span>' +
+            '</div>';
+        }).join('');
+      }
+
+      function updateSummary() {
+        const total = rings.reduce(function (sum, ring) {
+          const count = Math.floor(Number(ring.count));
+          return sum + (Number.isFinite(count) && count > 0 ? count : 0);
+        }, 0);
+        const layers = Math.ceil(total / CHUNK_SIZE);
+        $('total-pins').textContent = fmt(total);
+        $('total-layers').textContent = fmt(layers) + (layers === 1 ? ' layer' : ' layers');
+        $('ring-count').textContent = rings.length + (rings.length === 1 ? ' ring' : ' rings');
+        $('total-progress').style.width = Math.min(100, (total / MAX_PINS) * 100) + '%';
+
+        let message = 'Fits within the 20,000-pin / 10-layer Google My Maps ceiling.';
+        let invalid = false;
+        if (total < 1) {
+          message = 'Add at least one pin to generate an export.';
+          invalid = true;
+        } else if (total > MAX_PINS) {
+          message = 'Over the 20,000-pin limit by ' + fmt(total - MAX_PINS) + ' pins.';
+          invalid = true;
+        } else if (layers > MAX_LAYERS) {
+          message = 'This would need ' + layers + ' layers; Google My Maps allows 10.';
+          invalid = true;
+        } else {
+          for (let index = 0; index < rings.length; index += 1) {
+            const ring = rings[index];
+            const min = Number(ring.min);
+            const max = Number(ring.max);
+            const count = Number(ring.count);
+            if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(count) || min < 0 || max <= min || count < 0) {
+              message = 'Ring ' + (index + 1) + ' needs a valid radius and pin count.';
+              invalid = true;
+              break;
+            }
+          }
+        }
+        const warning = $('summary-warning');
+        warning.textContent = message;
+        warning.className = 'mt-2 text-[11px] ' + (invalid ? 'text-rose-300' : 'text-slate-500');
+
+        document.querySelectorAll('[data-ring-index]').forEach(function (row) {
+          const index = Number(row.dataset.ringIndex);
+          const ring = rings[index];
+          if (!ring) return;
+          const min = Number(ring.min);
+          const max = Number(ring.max);
+          const count = Number(ring.count);
+          const minInput = row.querySelector('[data-field="min"]');
+          const maxInput = row.querySelector('[data-field="max"]');
+          const countInput = row.querySelector('[data-field="count"]');
+          if (minInput) minInput.setAttribute('aria-invalid', String(!Number.isFinite(min) || min < 0));
+          if (maxInput) maxInput.setAttribute('aria-invalid', String(!Number.isFinite(max) || max <= min));
+          if (countInput) countInput.setAttribute('aria-invalid', String(!Number.isFinite(count) || count < 0));
+        });
+      }
+
+      function showStatus(type, html) {
+        const el = $('status');
+        const styles = {
+          error: 'border-rose-400/30 bg-rose-400/10 text-rose-200',
+          success: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
+          info: 'border-cyan-400/25 bg-cyan-400/10 text-cyan-100'
+        };
+        el.className = 'mt-4 rounded-xl border p-3.5 text-xs leading-relaxed ' + (styles[type] || styles.info);
+        el.innerHTML = html;
+      }
+
+      function setLoading(loading) {
+        isGenerating = loading;
+        const button = $('generate-btn');
+        button.disabled = loading;
+        $('btn-label').textContent = loading ? 'Generating...' : 'Generate ZIP';
+        $('btn-spinner').classList.toggle('hidden', !loading);
+        $('btn-icon').classList.toggle('hidden', loading);
+      }
+
+      function parseCoordinates(raw) {
+        const value = String(raw || '').trim();
+        if (!value) return null;
+        const patterns = [
+          /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+          /[?&](?:q|ll|query|center)=(?:loc:)?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i,
+          /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i,
+          /(-?\d{1,3}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)/,
+          /(-?\d{1,3}(?:\.\d+)?)\s+(-?\d{1,3}(?:\.\d+)?)/
+        ];
+        for (let index = 0; index < patterns.length; index += 1) {
+          const match = value.match(patterns[index]);
+          if (!match) continue;
+          const lat = Number(match[1]);
+          const lng = Number(match[2]);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            return { lat: lat, lng: lng };
+          }
+        }
+        return null;
+      }
+
+      function handlePasteInput() {
+        const status = $('paste-status');
+        const parsed = parseCoordinates($('paste_coords').value);
+        if (!parsed) {
+          status.className = 'mt-1.5 text-[11px] text-slate-500';
+          status.textContent = 'Waiting for a valid "lat, lng" pair or Google Maps URL...';
+          return;
+        }
+        setCenter(parsed.lat, parsed.lng, { pan: true });
+        status.className = 'mt-1.5 text-[11px] text-emerald-300';
+        status.innerHTML = 'Loaded <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span> from the pasted value.';
+      }
+
+      function filenameFromDisposition(header) {
+        if (!header) return null;
+        let match = header.match(/filename\*=UTF-8''([^;]+)/i);
+        if (match) {
+          try {
+            return decodeURIComponent(match[1]);
+          } catch (error) {
+            return match[1];
+          }
+        }
+        match = header.match(/filename="?([^";]+)"?/i);
+        if (!match) return null;
+        return match[1].replace(/[\\/:*?"<>|]/g, '_');
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function validateForm() {
+        const businessName = $('business_name').value.trim();
+        if (!businessName) return 'Enter a business name before generating the ZIP.';
+        const center = readCenter();
+        if (!center) return 'Enter valid center coordinates (latitude -90 to 90, longitude -180 to 180).';
+        if (!rings.length) return 'Add at least one ring.';
+        let total = 0;
+        for (let index = 0; index < rings.length; index += 1) {
+          const ring = rings[index];
+          const min = Number(ring.min);
+          const max = Number(ring.max);
+          const count = Number(ring.count);
+          if (!Number.isFinite(min) || !Number.isFinite(max)) return 'Ring ' + (index + 1) + ': enter numeric inner and outer radii.';
+          if (min < 0) return 'Ring ' + (index + 1) + ': inner radius cannot be negative.';
+          if (max <= min) return 'Ring ' + (index + 1) + ': outer radius must be greater than inner radius.';
+          if (max > 20000) return 'Ring ' + (index + 1) + ': outer radius must be 20,000 km or less.';
+          if (!Number.isInteger(count) || count < 0) return 'Ring ' + (index + 1) + ': pin count must be a whole number of 0 or more.';
+          total += count;
+        }
+        if (total < 1 || total > MAX_PINS) return 'Total pins must be between 1 and ' + fmt(MAX_PINS) + '. Currently ' + fmt(total) + '.';
+        if (Math.ceil(total / CHUNK_SIZE) > MAX_LAYERS) return 'This configuration needs ' + Math.ceil(total / CHUNK_SIZE) + ' layers; Google My Maps allows ' + MAX_LAYERS + '.';
+        return null;
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        if (isGenerating) return;
+        updateSummary();
+        const validationError = validateForm();
+        if (validationError) {
+          showStatus('error', '<strong>Check the form.</strong> ' + escapeHtml(validationError));
+          return;
+        }
+        const center = readCenter();
+        const payload = {
+          business_name: $('business_name').value.trim(),
+          address: $('address').value.trim(),
+          phone: $('phone').value.trim(),
+          website: $('website').value.trim(),
+          gmb_url: $('gmb_url').value.trim(),
+          keywords: $('keywords').value.trim(),
+          description: $('description').value,
+          center_lat: center.lat,
+          center_lng: center.lng,
+          rings: rings.map(function (ring) {
+            return {
+              min_km: Number(ring.min),
+              max_km: Number(ring.max),
+              count: Number(ring.count)
+            };
+          })
+        };
+        const total = payload.rings.reduce(function (sum, ring) { return sum + ring.count; }, 0);
+        const layers = Math.ceil(total / CHUNK_SIZE);
+        setLoading(true);
+        showStatus('info', 'Generating <strong>' + fmt(total) + '</strong> pins across <strong>' + layers + '</strong> layers and packaging the ZIP. This can take a few seconds...');
+        try {
+          const response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/zip' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            let message = 'Request failed with status ' + response.status + '.';
+            const contentType = response.headers.get('content-type') || '';
+            if (contentType.indexOf('application/json') !== -1) {
+              const data = await response.json().catch(function () { return null; });
+              if (data && data.detail) {
+                message = Array.isArray(data.detail)
+                  ? data.detail.map(function (item) { return item.msg || String(item); }).join('; ')
+                  : String(data.detail);
+              }
+            } else {
+              const text = await response.text().catch(function () { return ''; });
+              if (text) message = text.slice(0, 500);
+            }
+            throw new Error(message);
+          }
+          const blob = await response.blob();
+          const filename = filenameFromDisposition(response.headers.get('content-disposition')) || 'MapCitation_Studio.zip';
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+          const generatedPins = response.headers.get('x-total-pins') || String(total);
+          const generatedLayers = response.headers.get('x-total-layers') || String(layers);
+          showStatus('success',
+            '<div class="flex items-start gap-2.5">' +
+              '<svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 flex-none text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+              '<div>' +
+                '<p class="font-semibold text-emerald-100">ZIP downloaded: ' + escapeHtml(filename) + '</p>' +
+                '<p class="mt-1">' + escapeHtml(fmt(generatedPins)) + ' pins across ' + escapeHtml(generatedLayers) + ' layers (' + formatBytes(blob.size) + ').</p>' +
+                '<p class="mt-1 text-emerald-200/80">Upload <span class="font-mono text-emerald-100">MASTER_UPLOAD_THIS_FILE.kml</span> from the ZIP to <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener" class="font-semibold underline decoration-emerald-400/40 underline-offset-2 hover:text-white">Google My Maps</a>. CSV backups and the upload guide are inside the ZIP.</p>' +
+              '</div>' +
+            '</div>'
+          );
+        } catch (error) {
+          showStatus('error', '<strong>Generation failed.</strong> ' + escapeHtml(error && error.message ? error.message : 'Unknown error'));
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function handleRingInput(event) {
+        const input = event.target.closest('input[data-field]');
+        if (!input) return;
+        const row = input.closest('[data-ring-index]');
+        if (!row) return;
+        const index = Number(row.dataset.ringIndex);
+        const ring = rings[index];
+        if (!ring) return;
+        const field = input.dataset.field;
+        if (field === 'count') {
+          const count = parseInt(input.value, 10);
+          ring.count = Number.isFinite(count) ? count : 0;
+        } else {
+          const radius = parseFloat(input.value);
+          ring[field] = Number.isFinite(radius) ? radius : 0;
+        }
+        updateSummary();
+        updateLegend();
+        drawCircles();
+      }
+
+      function handleRingClick(event) {
+        const button = event.target.closest('[data-action="remove-ring"]');
+        if (!button || button.disabled) return;
+        removeRing(Number(button.dataset.index));
+      }
+
+      function addRing() {
+        if (rings.length >= 10) {
+          showStatus('error', 'Keep the dashboard to 10 rings or fewer. Google My Maps allows at most 10 layers per map.');
+          return;
+        }
+        const previous = rings[rings.length - 1] || { max: 0 };
+        const inner = ringNumber(previous.max, 0);
+        rings.push({ min: inner, max: inner + 5, count: 1000 });
+        renderRings();
+        updateSummary();
+        updateLegend();
+        drawCircles();
+        const rows = document.querySelectorAll('[data-ring-index]');
+        if (rows.length) rows[rows.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showStatus('info', 'Added Ring ' + rings.length + ' with 1,000 pins. Adjust its radius or pin count as needed.');
+      }
+
+      function removeRing(index) {
+        if (rings.length <= 1 || !Number.isInteger(index) || index < 0 || index >= rings.length) return;
+        rings.splice(index, 1);
+        renderRings();
+        updateSummary();
+        updateLegend();
+        drawCircles();
+      }
+
+      function applyPreset(total, count) {
+        rings = makePresetRings(total, count);
+        renderRings();
+        updateSummary();
+        updateLegend();
+        drawCircles();
+        fitRings();
+        showStatus('info', 'Loaded preset: <strong>' + fmt(total) + '</strong> pins across <strong>' + count + '</strong> rings. Adjust any value, then generate the ZIP.');
+      }
+
+      function init() {
+        initMap();
+        renderRings();
+        updateSummary();
+        updateLegend();
+        drawCircles();
+
+        const center = readCenter();
+        if (center) $('center-display').textContent = center.lat.toFixed(6) + ', ' + center.lng.toFixed(6);
+
+        $('citation-form').addEventListener('submit', handleSubmit);
+        $('add-ring').addEventListener('click', addRing);
+        $('preset-15k').addEventListener('click', function () { applyPreset(15000, 4); });
+        $('preset-20k').addEventListener('click', function () { applyPreset(20000, 5); });
+        $('fit-map').addEventListener('click', fitRings);
+        $('parse-coords').addEventListener('click', handlePasteInput);
+        $('paste_coords').addEventListener('input', handlePasteInput);
+        $('paste_coords').addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            handlePasteInput();
+          }
+        });
+        $('center_lat').addEventListener('input', scheduleCenterSync);
+        $('center_lng').addEventListener('input', scheduleCenterSync);
+        $('rings').addEventListener('input', handleRingInput);
+        $('rings').addEventListener('click', handleRingClick);
+        window.addEventListener('resize', function () {
+          if (map) map.invalidateSize();
+        });
+      }
+
+      init();
+
+    })();
+
+  </script>
+
+</body>
+</html>
