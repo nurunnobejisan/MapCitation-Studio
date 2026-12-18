@@ -632,6 +632,22 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               <span>ZIP: KML + CSV + guide</span>
             </div>
 
+            <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Google My Maps workflow</p>
+                  <p class="mt-0.5 text-[11px] text-slate-600">Direct upload can’t be automated without Google account access (not supported). Use the one-file import flow.</p>
+                </div>
+                <a id="open-mymaps" href="https://www.google.com/maps/d/" target="_blank" rel="noopener" class="btn btn-secondary rounded-lg text-[11px]">Open Google My Maps</a>
+              </div>
+              <ol class="mt-3 list-decimal space-y-1 pl-5 text-[11px] text-slate-600">
+                <li>Click <span class="font-semibold text-slate-800">Generate ZIP</span> (or download KML below).</li>
+                <li>In Google My Maps, create/open a map and choose <span class="font-semibold text-slate-800">Import</span>.</li>
+                <li>Upload <span class="font-mono text-slate-800">MASTER_UPLOAD_THIS_FILE.kml</span> (one file for all rings/layers). No unzip-per-CSV needed.</li>
+                <li>Verify the imported layers/pins, then share/publish the map yourself.</li>
+              </ol>
+            </div>
+
             <div class="mt-4 border-t border-slate-200 pt-4">
               <button id="exports-drawer-toggle" type="button" class="drawer-toggle text-left" aria-expanded="false" aria-controls="exports-drawer">
                 <div>
