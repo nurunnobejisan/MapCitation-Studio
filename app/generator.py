@@ -89,6 +89,8 @@ CSV_COLUMNS: Tuple[str, ...] = (
     "ring_inner_km",
     "ring_outer_km",
     "layer",
+    "center_lat",
+    "center_lng",
 )
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
@@ -209,6 +211,25 @@ def default_rings(
     ]
 
 
+def layers_needed(
+    rings: Sequence[RingSpec], chunk_size: int = DEFAULT_CHUNK_SIZE
+) -> int:
+    """Return the number of KML layers needed for a normalized ring list.
+
+    Every non-empty ring gets its own layer(s) so a layer never mixes pins
+    from different distance rings. Rings larger than ``chunk_size`` are split
+    into additional layers of at most ``chunk_size`` pins each.
+    """
+
+    if chunk_size < 1:
+        raise ValueError("Layer chunk size must be at least 1.")
+    return sum(
+        int(math.ceil(ring.count / float(chunk_size)))
+        for ring in rings
+        if ring.count > 0
+    )
+
+
 def normalize_rings(
     rings: Optional[Sequence[Union[RingSpec, Mapping[str, Any]]]] = None,
 ) -> List[RingSpec]:
@@ -255,11 +276,14 @@ def normalize_rings(
             )
         )
 
-    layers = int(math.ceil(total / float(DEFAULT_CHUNK_SIZE)))
+    layers = layers_needed(specs)
     if layers > MAX_LAYERS:
         raise ValueError(
             "This configuration needs {0} layers, but Google My Maps allows "
-            "at most {1}. Reduce the pin count.".format(layers, MAX_LAYERS)
+            "at most {1}. Each non-empty ring needs at least one layer of at "
+            "most {2:,} pins. Reduce the pin count or ring count.".format(
+                layers, MAX_LAYERS, DEFAULT_CHUNK_SIZE
+            )
         )
     return specs
 
@@ -529,24 +553,47 @@ def build_citation_points(
     return points
 
 
+def _ring_group_key(point: Any) -> Tuple[str, str, str, str]:
+    return (
+        str(_field(point, "ring_index", "")),
+        str(_field(point, "ring_name", "") or ""),
+        str(_field(point, "ring_min_km", "")),
+        str(_field(point, "ring_max_km", "")),
+    )
+
+
 def chunk_points(
     points: Sequence[CitationPoint],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> List[List[CitationPoint]]:
-    """Split points into My Maps-safe folders of at most ``chunk_size`` pins."""
+    """Split points into My Maps-safe layers, keeping each ring separate.
+
+    Consecutive pins belonging to the same distance ring are packed into
+    folders of at most ``chunk_size`` pins. A folder therefore never mixes
+    pins from different rings, even when a ring needs multiple folders.
+    """
 
     if chunk_size < 1:
         raise ValueError("Layer chunk size must be at least 1.")
-    point_list = list(points)
-    chunks = [
-        point_list[start : start + chunk_size]
-        for start in range(0, len(point_list), chunk_size)
-    ]
+    chunks: List[List[CitationPoint]] = []
+    current: List[CitationPoint] = []
+    current_key: Optional[Tuple[str, str, str, str]] = None
+    for point in points:
+        key = _ring_group_key(point)
+        if current and (key != current_key or len(current) >= chunk_size):
+            chunks.append(current)
+            current = []
+        current_key = key
+        current.append(point)
+    if current:
+        chunks.append(current)
     if len(chunks) > MAX_LAYERS:
         raise ValueError(
             "The generated pins would need {0} layers, but Google My Maps "
-            "allows at most {1}. Reduce the pin count or increase the chunk "
-            "size.".format(len(chunks), MAX_LAYERS)
+            "allows at most {1}. Each non-empty ring needs at least one layer "
+            "of at most {2:,} pins. Reduce the pin count or ring count.".format(
+                len(chunks), MAX_LAYERS, chunk_size
+            )
         )
     return chunks
 
@@ -645,7 +692,12 @@ def _point_description(
     return "\n".join(details)
 
 
-def _folder_label(chunk: Sequence[Any], layer_index: int) -> str:
+def _folder_label(
+    chunk: Sequence[Any],
+    layer_index: int,
+    part_index: int = 1,
+    part_total: int = 1,
+) -> str:
     ring_names: List[str] = []
     for point in chunk:
         ring_name = str(_field(point, "ring_name", "") or "")
@@ -657,9 +709,45 @@ def _folder_label(chunk: Sequence[Any], layer_index: int) -> str:
         ring_label = ring_names[0]
     else:
         ring_label = "{0} to {1}".format(ring_names[0], ring_names[-1])
-    return "Layer {0}: {1} ({2:,} pins)".format(
-        layer_index, ring_label, len(chunk)
+    part_label = (
+        " (part {0} of {1})".format(part_index, part_total)
+        if part_total > 1
+        else ""
     )
+    return "Layer {0}: {1}{2} ({3:,} pin{4})".format(
+        layer_index,
+        ring_label,
+        part_label,
+        len(chunk),
+        "" if len(chunk) == 1 else "s",
+    )
+
+
+def _layer_labels(chunks: Sequence[Sequence[Any]]) -> List[str]:
+    labels: List[str] = []
+    start = 0
+    while start < len(chunks):
+        chunk = chunks[start]
+        key = _ring_group_key(chunk[0]) if chunk else ("empty", start, "", "")
+        end = start + 1
+        while (
+            end < len(chunks)
+            and chunks[end]
+            and _ring_group_key(chunks[end][0]) == key
+        ):
+            end += 1
+        total_parts = end - start
+        for offset in range(total_parts):
+            labels.append(
+                _folder_label(
+                    chunks[start + offset],
+                    start + offset + 1,
+                    offset + 1,
+                    total_parts,
+                )
+            )
+        start = end
+    return labels
 
 
 def _render_kml(
@@ -703,9 +791,11 @@ def _render_kml(
     summary_lines.extend(
         [
             "Total pins: {0:,}".format(total_pins),
-            "Layers: {0} (maximum {1:,} pins per layer)".format(
+            "Layers: {0} (maximum {1:,} pins per layer, one ring per layer)".format(
                 len(chunks), chunk_size
             ),
+            "Planning/test points only: these pins are not real business",
+            "locations or Google Business Profiles. Do not create fake listings.",
             "Full NAP details and descriptions are in the CSV backup files.",
             "Upload this file at https://www.google.com/maps/d/",
         ]
@@ -729,6 +819,7 @@ def _render_kml(
         )
 
     description_iter = iter(descriptions) if descriptions is not None else None
+    layer_labels = _layer_labels(chunks)
     for layer_index, chunk in enumerate(chunks, 1):
         folder = ET.SubElement(
             document,
@@ -736,11 +827,13 @@ def _render_kml(
             {"id": "layer_{0}".format(layer_index)},
         )
         ET.SubElement(folder, tag("name")).text = _xml_safe(
-            _folder_label(chunk, layer_index)
+            layer_labels[layer_index - 1]
         )
         ET.SubElement(folder, tag("description")).text = _xml_safe(
-            "{0:,} pins, color-coded for layer {1}.".format(
-                len(chunk), layer_index
+            "{0:,} pin{1}, color-coded for layer {2}.".format(
+                len(chunk),
+                "" if len(chunk) == 1 else "s",
+                layer_index,
             )
         )
 
@@ -897,11 +990,15 @@ def build_csv_layers(
     phone: str = "",
     website: str = "",
     gmb_url: str = "",
+    center_lat: Optional[float] = None,
+    center_lng: Optional[float] = None,
 ) -> Dict[str, str]:
     """Build one CSV string per KML layer."""
 
     chunks = chunk_points(points, chunk_size=chunk_size)
     clean_business_name = (business_name or "").strip()
+    center_lat_text = "" if center_lat is None else "{0:.6f}".format(center_lat)
+    center_lng_text = "" if center_lng is None else "{0:.6f}".format(center_lng)
     result: Dict[str, str] = {}
 
     for layer_index, chunk in enumerate(chunks, 1):
@@ -935,6 +1032,8 @@ def build_csv_layers(
                     "ring_inner_km": _field(point, "ring_min_km", ""),
                     "ring_outer_km": _field(point, "ring_max_km", ""),
                     "layer": layer_index,
+                    "center_lat": center_lat_text,
+                    "center_lng": center_lng_text,
                 }
             )
         result["csv_layers/layer_{0}.csv".format(layer_index)] = buffer.getvalue()
@@ -959,15 +1058,35 @@ def build_how_to_upload(
     ring_breakdown = ""
     if rings:
         normalized_rings = normalize_rings(rings)
-        ring_lines = [
-            "- {0}: {1:,} pins".format(ring.label(index), ring.count)
-            for index, ring in enumerate(normalized_rings, 1)
-        ]
+        ring_lines = []
+        for index, ring in enumerate(normalized_rings, 1):
+            ring_layers = (
+                int(math.ceil(ring.count / float(chunk_size)))
+                if ring.count > 0
+                else 0
+            )
+            ring_lines.append(
+                "- {0}: {1:,} pin{2} ({3} layer{4})".format(
+                    ring.label(index),
+                    ring.count,
+                    "" if ring.count == 1 else "s",
+                    ring_layers,
+                    "" if ring_layers == 1 else "s",
+                )
+            )
         ring_breakdown = (
             "RING CONFIGURATION\n"
             "------------------\n"
             + "\n".join(ring_lines)
             + "\n\n"
+            "LAYER ORGANIZATION\n"
+            "------------------\n"
+            "Pins are grouped by distance ring. Each non-empty ring is exported\n"
+            "as one or more layers of at most {0:,} pins, and no layer mixes\n"
+            "different rings. Every layer name includes its layer number, ring\n"
+            "label and pin count (plus part numbers when a ring spans layers).\n\n".format(
+                chunk_size
+            )
         )
 
     return """MapCitation Studio - Google My Maps Upload Guide
@@ -976,7 +1095,7 @@ def build_how_to_upload(
 Business: {business}
 Center:   {center}
 Pins:     {pins:,}
-Layers:   {layers} (maximum {chunk:,} pins per layer)
+Layers:   {layers} (maximum {chunk:,} pins per layer, one ring per layer)
 
 WHAT IS IN THIS ZIP
 -------------------
@@ -1007,14 +1126,15 @@ IF THE KML DOES NOT IMPORT
 - Import each csv_layers/layer_N.csv file separately via "Import". Every CSV
   contains at most {chunk:,} pins.
 - The CSV files include name, description, latitude, longitude, address,
-  phone, website, gmb_url, keyword, ring and layer columns, so they can also
-  be used as a portable backup.
+  phone, website, gmb_url, keyword, ring, layer, center_lat and center_lng
+  columns, so they can also be used as a portable backup.
 
-IMPORTANT NOTES
----------------
-- These pins are proximity/citation test points around the center. They are
-  not real business locations.
-- Do not create fake Google Business Profiles or misleading listings.
+IMPORTANT: PLANNING/TEST POINTS ONLY
+------------------------------------
+- Every generated pin is a synthetic planning/test point around the selected
+  center. These pins are not real business locations and are not Google
+  Business Profiles.
+- Do not create fake Google Business Profiles, misleading listings, or spam.
 - Re-importing the same pins creates duplicates.
 - Keep this ZIP as a backup before editing the map.
 - Google My Maps is a free Google product. No paid API key is required.
@@ -1080,6 +1200,8 @@ def generate_citation_zip(
         phone=phone,
         website=website,
         gmb_url=gmb_url,
+        center_lat=center_lat,
+        center_lng=center_lng,
     )
     total_layers = len(chunk_points(points, chunk_size=chunk_size))
     how_to = build_how_to_upload(

@@ -22,13 +22,26 @@ from app.generator import (
     build_csv_layers,
     build_kml,
     chunk_points,
+    default_rings,
     generate_annulus_points,
     generate_citation_zip,
+    layers_needed,
     normalize_rings,
+    render_description,
 )
-from app.main import app, sanitize_filename
+from app.main import app, parse_coordinates, sanitize_filename
 
 KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
+INDIANAPOLIS_URL = (
+    "https://www.google.com/maps/d/u/0/edit"
+    "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA"
+    "&ll=39.769659218966375,-86.15861&z=13"
+)
+INDIANAPOLIS_CENTER = (39.769659, -86.15861)
+MY_MAPS_URL_WITHOUT_LL = (
+    "https://www.google.com/maps/d/u/0/edit"
+    "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA&z=13"
+)
 
 
 def haversine_km(lat1, lng1, lat2, lng2):
@@ -320,12 +333,20 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert "HOW_TO_UPLOAD.txt" in names
         assert "csv_layers/layer_1.csv" in names
         assert "csv_layers/layer_2.csv" in names
-        assert len([name for name in names if name.startswith("csv_layers/")]) == 2
+        assert "csv_layers/layer_3.csv" in names
+        assert len([name for name in names if name.startswith("csv_layers/")]) == 3
 
         kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
         assert len(placemarks(kml_text)) == 4000
         parsed_folders = folders(kml_text)
-        assert [len(folder.findall("kml:Placemark", KML_NS)) for folder in parsed_folders] == [2000, 2000]
+        assert [len(folder.findall("kml:Placemark", KML_NS)) for folder in parsed_folders] == [2000, 500, 1500]
+        assert [
+            folder.find("kml:name", KML_NS).text for folder in parsed_folders
+        ] == [
+            "Layer 1: Ring 1 (0-2 km) (part 1 of 2) (2,000 pins)",
+            "Layer 2: Ring 1 (0-2 km) (part 2 of 2) (500 pins)",
+            "Layer 3: Ring 2 (2-5 km) (1,500 pins)",
+        ]
 
         csv_text = archive.read("csv_layers/layer_1.csv").decode("utf-8")
         rows = list(csv.DictReader(io.StringIO(csv_text)))
@@ -335,14 +356,35 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert rows[0]["keyword"] in {"emergency plumber", "drain cleaning"}
         assert rows[0]["address"] == "123 Main Street, Miami, FL"
         assert rows[0]["layer"] == "1"
+        assert all(row["ring"] == "Ring 1 (0-2 km)" for row in rows)
+
+        layer_2_rows = list(
+            csv.DictReader(
+                io.StringIO(archive.read("csv_layers/layer_2.csv").decode("utf-8"))
+            )
+        )
+        layer_3_rows = list(
+            csv.DictReader(
+                io.StringIO(archive.read("csv_layers/layer_3.csv").decode("utf-8"))
+            )
+        )
+        assert len(layer_2_rows) == 500
+        assert all(row["ring"] == "Ring 1 (0-2 km)" for row in layer_2_rows)
+        assert len(layer_3_rows) == 1500
+        assert all(row["ring"] == "Ring 2 (2-5 km)" for row in layer_3_rows)
 
         guide = archive.read("HOW_TO_UPLOAD.txt").decode("utf-8")
         assert "google.com/maps/d" in guide
         assert "10 layers" in guide
         assert "2,000" in guide
         assert "RING CONFIGURATION" in guide
-        assert "- Ring 1 (0-2 km): 2,500 pins" in guide
-        assert "- Ring 2 (2-5 km): 1,500 pins" in guide
+        assert "- Ring 1 (0-2 km): 2,500 pins (2 layers)" in guide
+        assert "- Ring 2 (2-5 km): 1,500 pins (1 layer)" in guide
+        guide_flat = " ".join(guide.split())
+        assert (
+            "not real business locations and are not Google Business Profiles"
+            in guide_flat
+        )
 
 
 def test_zip_kml_and_csv_pins_agree():
@@ -450,21 +492,34 @@ def test_index_page_renders_dashboard():
     client = TestClient(app)
     response = client.get("/")
     assert response.status_code == 200
-    assert "MapCitation Studio" in response.text
-    assert "leaflet" in response.text.lower()
-    assert "tailwindcss" in response.text.lower()
-    assert "Generate ZIP" in response.text
-    assert "Preview pins" in response.text
-    assert "Live citation preview" in response.text
-    assert 'id="description-preview"' in response.text
-    assert 'id="preview-pins"' in response.text
+    html = response.text
+    assert "MapCitation Studio" in html
+    assert "leaflet" in html.lower()
+    assert "tailwindcss" in html.lower()
+    assert "Generate ZIP" in html
+    assert "Preview pins" in html
+    assert "Live citation preview" in html
+    assert 'id="description-preview"' in html
+    assert 'id="preview-pins"' in html
+    # No stale/default center is baked into the form, JS or map.
+    assert "25.7826" not in html
+    assert "-80.1341" not in html
+    assert "DEFAULT_CENTER" not in html
+    assert "No center selected" in html
+    assert 'id="paste_coords"' in html
+    assert "ll=lat,lng" in html
+    assert "Planning/test points only" in html
+    assert "not real business locations or Google Business Profiles" in html
+    assert "Each non-empty ring gets its own layer" in html
 
 
 def test_health_endpoint():
     client = TestClient(app)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+    data = response.json()
+    assert data["status"] == "ok"
+    assert data["version"] == "1.2.0"
 
 
 def test_api_generate_returns_downloadable_zip():
@@ -493,12 +548,13 @@ def test_api_generate_returns_downloadable_zip():
     assert ".zip" in disposition
     assert "/" not in disposition
     assert response.headers["x-total-pins"] == "250"
-    assert response.headers["x-total-layers"] == "1"
+    assert response.headers["x-total-layers"] == "2"
 
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         names = set(archive.namelist())
         assert "MASTER_UPLOAD_THIS_FILE.kml" in names
         assert "csv_layers/layer_1.csv" in names
+        assert "csv_layers/layer_2.csv" in names
         kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
         assert len(placemarks(kml_text)) == 250
 
@@ -524,7 +580,7 @@ def test_api_preview_returns_summary_and_sample():
     assert response.status_code == 200
     data = response.json()
     assert data["total_pins"] == 400
-    assert data["total_layers"] == 1
+    assert data["total_layers"] == 2
     assert data["chunk_size"] == 2000
     assert data["sample_count"] == len(data["sample"]) == 300
     assert data["center"] == {"lat": 25.7826, "lng": -80.1341}
@@ -687,3 +743,376 @@ def test_api_sanitizes_download_filename():
     assert "\r" not in disposition
     assert "\n" not in disposition
     assert re.search(r'filename="MapCitation_Studio_[A-Za-z0-9._-]+\.zip"', disposition)
+
+
+def test_parse_coordinates_reads_ll_from_google_my_maps_url():
+    assert parse_coordinates(INDIANAPOLIS_URL) == INDIANAPOLIS_CENTER
+    assert parse_coordinates("  " + INDIANAPOLIS_URL + "  ") == INDIANAPOLIS_CENTER
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/d/edit"
+            "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA"
+            "&ll=39.769659%2C-86.15861&z=13"
+        )
+        == INDIANAPOLIS_CENTER
+    )
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/d/edit"
+            "?mid=abc&amp;ll=39.769659,-86.15861&amp;z=13"
+        )
+        == INDIANAPOLIS_CENTER
+    )
+    assert (
+        parse_coordinates(
+            "www.google.com/maps/d/edit?mid=abc&LL=39.769659,-86.15861"
+        )
+        == INDIANAPOLIS_CENTER
+    )
+
+
+def test_parse_coordinates_rejects_my_maps_without_ll_and_never_uses_mid():
+    assert parse_coordinates(MY_MAPS_URL_WITHOUT_LL) is None
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/d/edit"
+            "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA&q=25.7826,-80.1341"
+        )
+        is None
+    )
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/d/edit"
+            "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA"
+            "&ll=39.769659,-186.15861"
+        )
+        is None
+    )
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/d/edit"
+            "?mid=1jLG7yieMSdoSgjkAjApYUvrDSbphhrA&ll=notcoords"
+        )
+        is None
+    )
+    assert parse_coordinates("https://maps.app.goo.gl/abc123") is None
+
+
+def test_parse_coordinates_supports_explicit_and_google_maps_pairs():
+    assert parse_coordinates("39.769659, -86.15861") == INDIANAPOLIS_CENTER
+    assert (
+        parse_coordinates("Indianapolis: 39.769659, -86.15861")
+        == INDIANAPOLIS_CENTER
+    )
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/place/Indianapolis/"
+            "@39.769659,-86.15861,12z"
+        )
+        == INDIANAPOLIS_CENTER
+    )
+    assert (
+        parse_coordinates(
+            "https://www.google.com/maps/place/X/data="
+            "!4m2!3m1!1s0x0:0x0!8m2!3d39.769659!4d-86.15861"
+        )
+        == INDIANAPOLIS_CENTER
+    )
+    assert parse_coordinates("39.769659, -186.15861") is None
+    assert parse_coordinates("") is None
+
+
+def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
+    client = TestClient(app)
+    payload = {
+        "business_name": "Indy Plumbing",
+        "address": "123 Main Street, Indianapolis, IN",
+        "phone": "555-0100",
+        "website": "https://example.com",
+        "gmb_url": "https://maps.google.com/?cid=123",
+        "map_url": INDIANAPOLIS_URL,
+        # A stale/default center supplied alongside the URL must not win.
+        "center_lat": 25.7826,
+        "center_lng": -80.1341,
+        "keywords": "plumber, drain cleaning",
+        "description": "Need {keyword} near {center_lat}, {center_lng}. Call {phone}.",
+        "rings": [
+            {"min_km": 0, "max_km": 1.5, "count": 6},
+            {"min_km": 1.5, "max_km": 4, "count": 4},
+        ],
+        "seed": 23,
+    }
+    response = client.post("/api/generate", json=payload)
+    assert response.status_code == 200
+    assert response.headers["x-total-pins"] == "10"
+    assert response.headers["x-total-layers"] == "2"
+    assert response.headers["x-center-lat"] == "39.769659"
+    assert response.headers["x-center-lng"] == "-86.158610"
+    assert response.headers["x-center-source"] == "map_url"
+
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
+        guide = archive.read("HOW_TO_UPLOAD.txt").decode("utf-8")
+        csv_layer_1 = archive.read("csv_layers/layer_1.csv").decode("utf-8")
+        csv_layer_2 = archive.read("csv_layers/layer_2.csv").decode("utf-8")
+
+    root = ET.fromstring(kml_text)
+    doc_description = root.find(".//kml:Document/kml:description", KML_NS).text
+    assert "Center: 39.769659, -86.158610" in doc_description
+    assert "Planning/test points only" in doc_description
+    assert "not real business" in doc_description
+    assert "Google Business Profiles" in doc_description
+    assert "25.782600" not in doc_description
+    assert "-80.134100" not in doc_description
+    assert "Miami" not in doc_description
+
+    kml_folders = folders(kml_text)
+    assert len(kml_folders) == 2
+    expected_folders = [
+        ("Layer 1: Ring 1 (0-1.5 km) (6 pins)", 0.0, 1.5, 6),
+        ("Layer 2: Ring 2 (1.5-4 km) (4 pins)", 1.5, 4.0, 4),
+    ]
+    rows_per_layer = [
+        list(csv.DictReader(io.StringIO(csv_layer_1))),
+        list(csv.DictReader(io.StringIO(csv_layer_2))),
+    ]
+    for folder, rows, (expected_name, min_km, max_km, expected_count) in zip(
+        kml_folders, rows_per_layer, expected_folders
+    ):
+        assert folder.find("kml:name", KML_NS).text == expected_name
+        placemarks_in_folder = folder.findall("kml:Placemark", KML_NS)
+        assert len(placemarks_in_folder) == expected_count
+        assert len(rows) == expected_count
+        for placemark, row in zip(placemarks_in_folder, rows):
+            lng_text, lat_text, _ = placemark.find(
+                "kml:Point/kml:coordinates", KML_NS
+            ).text.split(",")
+            lat = float(lat_text)
+            lng = float(lng_text)
+            distance = haversine_km(
+                INDIANAPOLIS_CENTER[0],
+                INDIANAPOLIS_CENTER[1],
+                lat,
+                lng,
+            )
+            assert min_km - 1e-3 <= distance <= max_km + 1e-3
+            balloon = placemark.find("kml:description", KML_NS).text
+            assert "39.769659" in balloon
+            assert "-86.158610" in balloon
+            assert "25.782600" not in balloon
+            assert "Miami" not in balloon
+
+            assert round(float(row["latitude"]), 6) == round(lat, 6)
+            assert round(float(row["longitude"]), 6) == round(lng, 6)
+            assert row["center_lat"] == "39.769659"
+            assert row["center_lng"] == "-86.158610"
+            assert float(row["ring_inner_km"]) == min_km
+            assert float(row["ring_outer_km"]) == max_km
+            row_distance = haversine_km(
+                INDIANAPOLIS_CENTER[0],
+                INDIANAPOLIS_CENTER[1],
+                float(row["latitude"]),
+                float(row["longitude"]),
+            )
+            assert min_km - 1e-3 <= row_distance <= max_km + 1e-3
+            assert "39.769659" in row["description"]
+            assert "-86.158610" in row["description"]
+            assert "25.782600" not in row["description"]
+            assert "Miami" not in row["description"]
+
+    assert [row["layer"] for row in rows_per_layer[0]] == ["1"] * 6
+    assert [row["ring"] for row in rows_per_layer[0]] == ["Ring 1 (0-1.5 km)"] * 6
+    assert [row["layer"] for row in rows_per_layer[1]] == ["2"] * 4
+    assert [row["ring"] for row in rows_per_layer[1]] == ["Ring 2 (1.5-4 km)"] * 4
+
+    assert "Center:   39.769659, -86.158610" in guide
+    assert "- Ring 1 (0-1.5 km): 6 pins (1 layer)" in guide
+    assert "- Ring 2 (1.5-4 km): 4 pins (1 layer)" in guide
+    assert "PLANNING/TEST POINTS ONLY" in guide
+    guide_flat = " ".join(guide.split())
+    assert (
+        "not real business locations and are not Google Business Profiles"
+        in guide_flat
+    )
+    assert "25.782600" not in guide
+    assert "Miami" not in guide
+
+
+def test_api_preview_uses_ll_center_over_stale_center():
+    client = TestClient(app)
+    payload = {
+        "business_name": "Indy Plumbing",
+        "map_url": INDIANAPOLIS_URL,
+        "center_lat": 25.7826,
+        "center_lng": -80.1341,
+        "rings": [
+            {"min_km": 0, "max_km": 1.5, "count": 250},
+            {"min_km": 1.5, "max_km": 4, "count": 150},
+        ],
+        "seed": 17,
+    }
+    response = client.post("/api/preview", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["center"] == {"lat": 39.769659, "lng": -86.15861}
+    assert data["center_source"] == "map_url"
+    assert data["total_layers"] == 2
+    for pin in data["sample"]:
+        ring = data["rings"][pin["ring"] - 1]
+        distance = haversine_km(
+            INDIANAPOLIS_CENTER[0],
+            INDIANAPOLIS_CENTER[1],
+            pin["lat"],
+            pin["lng"],
+        )
+        assert ring["min_km"] - 0.01 <= distance <= ring["max_km"] + 0.01
+        assert pin["ring_name"] == ring["name"]
+
+
+def test_api_rejects_missing_or_invalid_center_and_url_without_ll():
+    client = TestClient(app)
+    rings = [{"min_km": 0, "max_km": 1.5, "count": 5}]
+    base = {"business_name": "No Center", "rings": rings}
+
+    for endpoint in ("/api/generate", "/api/preview"):
+        response = client.post(endpoint, json=base)
+        assert response.status_code == 400
+        assert (
+            "Center latitude and center longitude are required"
+            in response.json()["detail"]
+        )
+
+    response = client.post(
+        "/api/generate", json=dict(base, center_lat=39.769659)
+    )
+    assert response.status_code == 400
+    assert (
+        "Both center latitude and center longitude are required"
+        in response.json()["detail"]
+    )
+
+    response = client.post(
+        "/api/generate", json=dict(base, center_lat="s", center_lng="s")
+    )
+    assert response.status_code == 400
+    assert "center_lat" in response.json()["detail"]
+    assert "application/zip" not in response.headers.get("content-type", "")
+
+    response = client.post(
+        "/api/generate",
+        json=dict(base, center_lat=91, center_lng=-86.15861),
+    )
+    assert response.status_code == 400
+    assert "latitude" in response.json()["detail"].lower()
+
+    response = client.post(
+        "/api/generate", json=dict(base, map_url=MY_MAPS_URL_WITHOUT_LL)
+    )
+    assert response.status_code == 400
+    assert "ll=latitude,longitude" in response.json()["detail"]
+
+
+def test_api_uses_explicit_coordinates_when_url_has_no_ll():
+    client = TestClient(app)
+    payload = {
+        "business_name": "Indy Plumbing",
+        "map_url": MY_MAPS_URL_WITHOUT_LL,
+        "center_lat": 39.769659,
+        "center_lng": -86.15861,
+        "rings": [{"min_km": 0, "max_km": 1.5, "count": 5}],
+    }
+    response = client.post("/api/generate", json=payload)
+    assert response.status_code == 200
+    assert response.headers["x-center-lat"] == "39.769659"
+    assert response.headers["x-center-lng"] == "-86.158610"
+    assert response.headers["x-center-source"] == "coordinates"
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
+    doc_description = ET.fromstring(kml_text).find(
+        ".//kml:Document/kml:description", KML_NS
+    ).text
+    assert "Center: 39.769659, -86.158610" in doc_description
+
+
+def test_unknown_placeholder_is_not_silently_substituted():
+    assert (
+        render_description(
+            "X {s} {keyword}", keyword="plumber", business_name="Acme"
+        )
+        == "X {s} plumber"
+    )
+    buffer = generate_citation_zip(
+        business_name="Acme",
+        description="Test {s} {keyword}",
+        center_lat=39.769659,
+        center_lng=-86.15861,
+        rings=[RingSpec(0.0, 1.5, 2)],
+        rng=random.Random(1),
+    )
+    with zipfile.ZipFile(buffer) as archive:
+        kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
+        csv_text = archive.read("csv_layers/layer_1.csv").decode("utf-8")
+    for placemark in placemarks(kml_text):
+        description = placemark.find("kml:description", KML_NS).text
+        assert description.startswith("Test {s} ")
+        assert "Test s " not in description
+    rows = list(csv.DictReader(io.StringIO(csv_text)))
+    assert all(row["description"].startswith("Test {s} ") for row in rows)
+
+
+def test_chunk_points_keeps_rings_separate_and_labels_parts():
+    points = []
+    index = 0
+    for ring_index, (name, min_km, max_km, count) in enumerate(
+        [
+            ("Ring 1 (0-1.5 km)", 0.0, 1.5, 3),
+            ("Ring 2 (1.5-4 km)", 1.5, 4.0, 2),
+        ],
+        1,
+    ):
+        for _ in range(count):
+            index += 1
+            points.append(
+                CitationPoint(
+                    lat=39.769659,
+                    lng=-86.15861,
+                    keyword="plumber",
+                    description="plumber",
+                    ring_index=ring_index,
+                    ring_name=name,
+                    ring_min_km=min_km,
+                    ring_max_km=max_km,
+                    index=index,
+                )
+            )
+
+    chunks = chunk_points(points, chunk_size=2)
+    assert [[point.ring_index for point in chunk] for chunk in chunks] == [
+        [1, 1],
+        [1],
+        [2, 2],
+    ]
+    kml = build_kml(
+        points,
+        business_name="Indy",
+        center_lat=39.769659,
+        center_lng=-86.15861,
+        chunk_size=2,
+    )
+    names = [
+        folder.find("kml:name", KML_NS).text for folder in folders(kml)
+    ]
+    assert names == [
+        "Layer 1: Ring 1 (0-1.5 km) (part 1 of 2) (2 pins)",
+        "Layer 2: Ring 1 (0-1.5 km) (part 2 of 2) (1 pin)",
+        "Layer 3: Ring 2 (1.5-4 km) (2 pins)",
+    ]
+
+
+def test_default_presets_fit_ten_layers_with_one_ring_per_layer():
+    assert layers_needed(normalize_rings(default_rings(15000, 4))) == 8
+    assert layers_needed(normalize_rings(default_rings(20000, 5))) == 10
+    with pytest.raises(ValueError, match="needs 11 layers"):
+        normalize_rings(
+            [RingSpec(float(i), float(i) + 1.0, 1) for i in range(11)]
+        )

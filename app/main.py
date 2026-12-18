@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import html
 import math
 import random
 import re
 import unicodedata
 from pathlib import Path
-from typing import Any, List, Optional, Sequence, Union
+from typing import Any, List, Optional, Sequence, Tuple, Union
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -24,6 +26,7 @@ from app.generator import (
     build_citation_points,
     default_rings,
     generate_citation_zip,
+    layers_needed,
     normalize_rings,
     parse_keywords,
 )
@@ -31,7 +34,7 @@ from app.generator import (
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 MAX_RINGS = 20
 MAX_RING_NAME_LENGTH = 80
 MAX_KEYWORDS = 30
@@ -43,7 +46,24 @@ FIELD_LIMITS = (
     ("phone", "Phone", 60),
     ("website", "Website", 500),
     ("gmb_url", "GMB / CID URL", 500),
+    ("map_url", "Google My Maps URL", 500),
     ("description", "Description", 2000),
+)
+
+_COORD_PAIR_RE = re.compile(
+    r"^\s*([+-]?\d{1,3}(?:\.\d+)?)\s*[,;]\s*([+-]?\d{1,3}(?:\.\d+)?)\s*$"
+)
+_AT_COORD_RE = re.compile(
+    r"@([+-]?\d{1,3}(?:\.\d+)?),\s*([+-]?\d{1,3}(?:\.\d+)?)"
+)
+_DATA_COORD_RE = re.compile(
+    r"!3d([+-]?\d{1,3}(?:\.\d+)?)!4d([+-]?\d{1,3}(?:\.\d+)?)", re.I
+)
+_MY_MAPS_URL_RE = re.compile(
+    r"(?:https?://)?(?:www\.|maps\.)?google\.[a-z.]+/maps/d(?:[/?#]|$)", re.I
+)
+_ANY_COORD_RE = re.compile(
+    r"([+-]?\d{1,3}(?:\.\d+)?)\s*[,;]\s*([+-]?\d{1,3}(?:\.\d+)?)"
 )
 
 app = FastAPI(
@@ -80,6 +100,7 @@ class GenerateRequest(BaseModel):
     phone: Optional[str] = ""
     website: Optional[str] = ""
     gmb_url: Optional[str] = ""
+    map_url: Optional[str] = None
     keywords: Union[str, List[str], None] = ""
     description: Optional[str] = ""
     center_lat: Optional[float] = None
@@ -103,6 +124,186 @@ def sanitize_filename(value: Any, fallback: str = "mapcitation_studio") -> str:
     if not ascii_text or ascii_text in {".", ".."}:
         return fallback
     return ascii_text
+
+
+def is_google_my_maps_url(value: Any) -> bool:
+    """Return True when ``value`` points to a Google My Maps map."""
+
+    return bool(_MY_MAPS_URL_RE.search(str(value or "").strip()))
+
+
+def _valid_coordinates(
+    lat_value: Any, lng_value: Any
+) -> Optional[Tuple[float, float]]:
+    try:
+        lat = float(lat_value)
+        lng = float(lng_value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(lat) or not math.isfinite(lng):
+        return None
+    if not -90.0 <= lat <= 90.0 or not -180.0 <= lng <= 180.0:
+        return None
+    return (round(lat, 6), round(lng, 6))
+
+
+def parse_coordinates(value: Any) -> Optional[Tuple[float, float]]:
+    """Parse coordinates from a Google My Maps/Maps URL or a ``lat, lng`` value.
+
+    Google My Maps links use ``ll=latitude,longitude`` for the map center.
+    That parameter is checked first, so a ``mid`` map ID or other query value
+    can never be mistaken for coordinates. Other supported inputs are
+    ``center=``/``q=``/``query=`` parameters, Google place ``!3d/!4d`` data,
+    ``@latitude,longitude`` viewport links, and explicit coordinate pairs.
+    """
+
+    text = html.unescape(str(value or "")).strip()
+    if not text:
+        return None
+
+    direct = _COORD_PAIR_RE.match(text)
+    if direct:
+        coords = _valid_coordinates(direct.group(1), direct.group(2))
+        if coords:
+            return coords
+
+    my_maps = is_google_my_maps_url(text)
+    parsed_url = None
+    if "://" in text:
+        candidate = text
+    elif "?" in text or re.match(r"^(?:www\.|maps\.)?google\.", text, re.I):
+        candidate = "https://" + text
+    else:
+        candidate = None
+    if candidate:
+        try:
+            parsed_url = urlsplit(candidate)
+        except ValueError:
+            parsed_url = None
+        if parsed_url is not None and parsed_url.query:
+            query: dict = {}
+            for key, values in parse_qs(
+                parsed_url.query, keep_blank_values=True
+            ).items():
+                query.setdefault(key.lower(), []).extend(values)
+            # Google My Maps stores its map center in ll=lat,lng. Restrict
+            # My Maps links to ll so a map ID or unrelated query value is
+            # never interpreted as coordinates.
+            param_keys = ("ll",) if my_maps else ("ll", "center", "q", "query")
+            for key in param_keys:
+                for raw_value in query.get(key, []):
+                    param = re.sub(
+                        r"^loc:", "", str(raw_value).strip(), flags=re.I
+                    )
+                    match = _COORD_PAIR_RE.match(param)
+                    if match:
+                        coords = _valid_coordinates(
+                            match.group(1), match.group(2)
+                        )
+                        if coords:
+                            return coords
+
+    if my_maps:
+        return None
+
+    match = _DATA_COORD_RE.search(text)
+    if match:
+        coords = _valid_coordinates(match.group(1), match.group(2))
+        if coords:
+            return coords
+
+    match = _AT_COORD_RE.search(text)
+    if match:
+        coords = _valid_coordinates(match.group(1), match.group(2))
+        if coords:
+            return coords
+
+    # Allow human text such as "Indianapolis: 39.769659, -86.15861", but do
+    # not scan arbitrary numbers out of any URL.
+    if "://" not in text:
+        match = _ANY_COORD_RE.search(text)
+        if match:
+            coords = _valid_coordinates(match.group(1), match.group(2))
+            if coords:
+                return coords
+    return None
+
+
+def _resolve_center(payload: GenerateRequest) -> Tuple[float, float, str]:
+    """Resolve one authoritative center from URL and/or explicit coordinates.
+
+    A Google My Maps URL containing ``ll=latitude,longitude`` wins over stale
+    or default coordinate fields. If a My Maps URL has no usable coordinates,
+    explicitly entered latitude/longitude is used when available; otherwise
+    the request is rejected with a clear message.
+    """
+
+    explicit: Optional[Tuple[float, float]] = None
+    lat_supplied = payload.center_lat is not None
+    lng_supplied = payload.center_lng is not None
+    if lat_supplied or lng_supplied:
+        if not (lat_supplied and lng_supplied):
+            raise HTTPException(
+                status_code=400,
+                detail="Both center latitude and center longitude are required.",
+            )
+        if not math.isfinite(payload.center_lat) or not math.isfinite(
+            payload.center_lng
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Center coordinates must be finite numbers.",
+            )
+        if not -90.0 <= payload.center_lat <= 90.0:
+            raise HTTPException(
+                status_code=400,
+                detail="Center latitude must be between -90 and 90.",
+            )
+        if not -180.0 <= payload.center_lng <= 180.0:
+            raise HTTPException(
+                status_code=400,
+                detail="Center longitude must be between -180 and 180.",
+            )
+        explicit = (round(float(payload.center_lat), 6), round(float(payload.center_lng), 6))
+
+    map_reference = (payload.map_url or "").strip()
+    gmb_reference = (payload.gmb_url or "").strip()
+    if not map_reference and is_google_my_maps_url(gmb_reference):
+        map_reference = gmb_reference
+
+    if map_reference:
+        url_center = parse_coordinates(map_reference)
+        if url_center is not None:
+            return (url_center[0], url_center[1], "map_url")
+        if explicit is not None:
+            return (explicit[0], explicit[1], "coordinates")
+        if is_google_my_maps_url(map_reference):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "The Google My Maps URL has no usable ll=latitude,longitude "
+                    "center. Paste a link that includes ll=latitude,longitude "
+                    "or enter center latitude and center longitude explicitly."
+                ),
+            )
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Could not read usable coordinates from the map URL. Provide a "
+                "Google My Maps link containing ll=latitude,longitude or enter "
+                "center latitude and center longitude explicitly."
+            ),
+        )
+    if explicit is not None:
+        return (explicit[0], explicit[1], "coordinates")
+    raise HTTPException(
+        status_code=400,
+        detail=(
+            "Center latitude and center longitude are required. Paste a Google "
+            "My Maps URL containing ll=latitude,longitude or enter coordinates "
+            "explicitly."
+        ),
+    )
 
 
 def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
@@ -143,26 +344,6 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
         raise HTTPException(
             status_code=400,
             detail="Provide at most {0} keywords.".format(MAX_KEYWORDS),
-        )
-
-    if payload.center_lat is None or payload.center_lng is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Center latitude and center longitude are required.",
-        )
-    if not math.isfinite(payload.center_lat) or not math.isfinite(payload.center_lng):
-        raise HTTPException(
-            status_code=400, detail="Center coordinates must be finite numbers."
-        )
-    if not -90.0 <= payload.center_lat <= 90.0:
-        raise HTTPException(
-            status_code=400,
-            detail="Center latitude must be between -90 and 90.",
-        )
-    if not -180.0 <= payload.center_lng <= 180.0:
-        raise HTTPException(
-            status_code=400,
-            detail="Center longitude must be between -180 and 180.",
         )
 
     if payload.rings is not None and len(payload.rings) == 0:
@@ -244,13 +425,16 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
                 MAX_PINS, total
             ),
         )
-    layers = int(math.ceil(total / float(DEFAULT_CHUNK_SIZE)))
+    layers = layers_needed(specs)
     if layers > MAX_LAYERS:
         raise HTTPException(
             status_code=400,
             detail=(
                 "This configuration needs {0} layers, but Google My Maps "
-                "allows at most {1}.".format(layers, MAX_LAYERS)
+                "allows at most {1}. Each non-empty ring needs at least one "
+                "layer of at most {2:,} pins.".format(
+                    layers, MAX_LAYERS, DEFAULT_CHUNK_SIZE
+                )
             ),
         )
     return specs
@@ -335,8 +519,9 @@ def preview(payload: GenerateRequest):
     """
 
     specs = _validate_request(payload)
+    center_lat, center_lng, center_source = _resolve_center(payload)
     total_pins = sum(ring.count for ring in specs)
-    total_layers = int(math.ceil(total_pins / float(DEFAULT_CHUNK_SIZE)))
+    total_layers = layers_needed(specs)
     business_name = (payload.business_name or "").strip()
     fallback_keyword = business_name or "Local Business"
     keyword_list = parse_keywords(payload.keywords or "")
@@ -350,8 +535,8 @@ def preview(payload: GenerateRequest):
 
     rng = random.Random(payload.seed) if payload.seed is not None else None
     points = build_citation_points(
-        center_lat=float(payload.center_lat),
-        center_lng=float(payload.center_lng),
+        center_lat=center_lat,
+        center_lng=center_lng,
         rings=specs,
         keywords=payload.keywords or "",
         description="{keyword}",
@@ -371,9 +556,10 @@ def preview(payload: GenerateRequest):
         "sample_limit": PREVIEW_SAMPLE_LIMIT,
         "sample_count": len(sample),
         "center": {
-            "lat": float(payload.center_lat),
-            "lng": float(payload.center_lng),
+            "lat": center_lat,
+            "lng": center_lng,
         },
+        "center_source": center_source,
         "keywords": keyword_counts,
         "rings": [
             {
@@ -403,8 +589,9 @@ def generate(payload: GenerateRequest):
     """Generate and stream the ZIP from a worker thread (CPU-bound work)."""
 
     specs = _validate_request(payload)
+    center_lat, center_lng, center_source = _resolve_center(payload)
     total_pins = sum(ring.count for ring in specs)
-    total_layers = int(math.ceil(total_pins / float(DEFAULT_CHUNK_SIZE)))
+    total_layers = layers_needed(specs)
     business_name = (payload.business_name or "").strip()
     seed = payload.seed
     rng = random.Random(seed) if seed is not None else None
@@ -418,8 +605,8 @@ def generate(payload: GenerateRequest):
             gmb_url=(payload.gmb_url or "").strip(),
             keywords=payload.keywords or "",
             description=payload.description or "",
-            center_lat=float(payload.center_lat),
-            center_lng=float(payload.center_lng),
+            center_lat=center_lat,
+            center_lng=center_lng,
             rings=specs,
             rng=rng,
         )
@@ -435,6 +622,9 @@ def generate(payload: GenerateRequest):
         "Cache-Control": "no-store",
         "X-Total-Pins": str(total_pins),
         "X-Total-Layers": str(total_layers),
+        "X-Center-Lat": "{0:.6f}".format(center_lat),
+        "X-Center-Lng": "{0:.6f}".format(center_lng),
+        "X-Center-Source": center_source,
         "X-MapCitation-File": "MASTER_UPLOAD_THIS_FILE.kml",
     }
     return StreamingResponse(
