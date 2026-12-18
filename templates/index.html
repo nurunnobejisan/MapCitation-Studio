@@ -699,8 +699,16 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               </div>
             </div>
             <div class="relative p-2">
-              <div class="map-shell is-loading" id="map-shell">
+              <div class="map-shell is-loading is-searching" id="map-shell">
                 <div id="map" role="application" tabindex="0" aria-roledescription="Map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
+                <div class="location-search-overlay" aria-hidden="true"></div>
+                <div class="location-search-badge" id="location-search-badge" aria-hidden="true">
+                  <span class="relative flex h-2 w-2">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500 opacity-60"></span>
+                    <span class="relative inline-flex h-2 w-2 rounded-full bg-cyan-600"></span>
+                  </span>
+                  <span>Searching for location<span class="location-search-dots"></span></span>
+                </div>
               </div>
               <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-700 shadow-sm backdrop-blur" aria-live="polite">
                 No center selected — paste a My Maps link, enter coordinates, or click the map
@@ -1168,12 +1176,17 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
       function updateMapHint(center) {
         const hint = $('map-hint');
-        if (!hint) return;
-        if (center) {
-          hint.textContent = 'Center marker set — click the map to move it';
-        } else {
-          hint.textContent = 'No center selected — paste a My Maps link, enter coordinates, or click the map';
+        const shell = $('map-shell');
+        const badge = $('location-search-badge');
+        if (hint) {
+          if (center) {
+            hint.textContent = 'Center marker set — click the map to move it';
+          } else {
+            hint.textContent = 'No center selected — paste a My Maps link, enter coordinates, or click the map';
+          }
         }
+        if (shell) shell.classList.toggle('is-searching', !center);
+        if (badge) badge.setAttribute('aria-hidden', center ? 'true' : 'false');
       }
 
       function removeCenterMarker() {
