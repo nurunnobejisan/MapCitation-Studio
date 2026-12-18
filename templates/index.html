@@ -2074,9 +2074,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         $('add-ring').addEventListener('click', addRing);
         $('preset-8k').addEventListener('click', function () { applyPreset(8000, 4); });
         $('preset-20k').addEventListener('click', function () { applyPreset(20000, 10); });
-        $('ring-count-input').addEventListener('input', function () {
-          const value = clampInt(this.value, 1, MAX_EDITOR_RINGS, rings.length || 1);
-          this.value = String(value);
+        function applyRingCountChange() {
+          const input = $('ring-count-input');
+          const value = clampInt(input.value, 1, MAX_EDITOR_RINGS, rings.length || 1);
+          input.value = String(value);
           const total = clampInt($('total-pins-input').value, 0, MAX_PINS, totalPinCount());
           normalizeRingsForCount(value);
           const distributed = distributePins(Math.min(total, value * CHUNK_SIZE), rings.length);
@@ -2086,10 +2087,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           updateSummary();
           updateLegend();
           drawCircles();
-        });
-        $('total-pins-input').addEventListener('input', function () {
-          const requested = clampInt(this.value, 0, MAX_PINS, 0);
-          this.value = String(requested);
+        }
+        function applyTotalPinsChange() {
+          const input = $('total-pins-input');
+          const requested = clampInt(input.value, 0, MAX_PINS, 0);
+          input.value = String(requested);
           const capacity = rings.length * CHUNK_SIZE;
           const effective = Math.min(requested, capacity);
           const distributed = distributePins(effective, rings.length);
@@ -2099,7 +2101,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           updateSummary();
           updateLegend();
           drawCircles();
-        });
+        }
+        $('ring-count-input').addEventListener('change', applyRingCountChange);
+        $('ring-count-input').addEventListener('blur', applyRingCountChange);
+        $('total-pins-input').addEventListener('change', applyTotalPinsChange);
+        $('total-pins-input').addEventListener('blur', applyTotalPinsChange);
         $('fit-map').addEventListener('click', fitRings);
         $('preview-pins').addEventListener('click', togglePreview);
         $('parse-coords').addEventListener('click', function () { handlePasteInput(true); });
