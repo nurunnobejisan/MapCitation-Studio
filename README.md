@@ -9,6 +9,7 @@ Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.go
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Zero API keys](https://img.shields.io/badge/API%20keys-%240-22c55e?style=flat-square)
+![Live on Vercel](https://img.shields.io/badge/Live%20demo-mapcitation--studio.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://mapcitation-studio.vercel.app/)
 
 ---
 
@@ -50,6 +51,18 @@ docker run --rm -p 8000:8000 mapcitation-studio
 ```
 
 The image runs as a non-root user and includes a `/health` healthcheck.
+
+### Vercel
+
+**Live deployment:** <https://mapcitation-studio.vercel.app/>
+
+Vercel detects the FastAPI app from `app/main.py` and `requirements.txt`, so no custom build command is needed. `vercel.json` sets a 60-second function duration for large 20,000-pin exports.
+
+To deploy your own copy:
+
+1. Push the repository to GitHub.
+2. Import it at [vercel.com/new](https://vercel.com/new), or run `npx vercel --prod` in the project root.
+3. Keep the default FastAPI settings. The dashboard is served at `/`, health at `/health`, and generation at `POST /api/generate`.
 
 ## How to use
 
@@ -173,6 +186,7 @@ curl -X POST http://127.0.0.1:8000/api/generate \
 │   └── test_generator.py     # Unit + API tests
 ├── conftest.py               # Makes the repo root importable for pytest
 ├── Dockerfile
+├── vercel.json              # Vercel FastAPI function configuration
 ├── .dockerignore
 ├── .gitignore
 ├── requirements.txt
