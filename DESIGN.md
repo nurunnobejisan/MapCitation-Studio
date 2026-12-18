@@ -33,7 +33,10 @@ Dark theme (`html[data-theme="dark"]`) overrides these tokens with slate/navy su
 - Status messages use Tailwind utility classes (`status` region with `role="status"`).
 - Map overlays use the existing Leaflet styling. Keep the center marker, tooltip, ring dots, and spinner.
 - On screens ≤640px, form controls and buttons have at least a 44×44px touch target.
-- Ring circles get the `map-ring` class and draw their outline with a short dash animation; disable animations under `prefers-reduced-motion`.
+- Ring circles get the `map-ring` class and draw their outline with a short staggered dash animation.
+- Preview pins reveal in small batches (`.pin-reveal`) for performance; reduced motion renders all at once.
+- Generate/export shows an indeterminate progress bar and loading button state.
+- Animations are disabled under `prefers-reduced-motion`.
 
 ## Interaction and accessibility
 
