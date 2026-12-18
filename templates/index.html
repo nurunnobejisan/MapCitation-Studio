@@ -68,6 +68,7 @@ body {
     var(--mc-bg);
   color: var(--mc-text);
   transition: background-color 180ms ease, color 180ms ease;
+  overflow-x: hidden;
 }
 html[data-theme="dark"] body {
   background:
@@ -75,14 +76,35 @@ html[data-theme="dark"] body {
     radial-gradient(900px 500px at 95% 5%, rgba(167, 139, 250, 0.08), transparent 55%),
     var(--mc-bg);
 }
+.bg-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(40px);
+  opacity: .45;
+  pointer-events: none;
+  z-index: 0;
+  animation: orb-float 14s ease-in-out infinite;
+}
+.bg-orb-a { width: 260px; height: 260px; left: -60px; top: 120px; background: rgba(14,165,233,.18); }
+.bg-orb-b { width: 320px; height: 320px; right: -80px; top: 380px; background: rgba(139,92,246,.16); animation-delay: -4s; }
+.bg-orb-c { width: 220px; height: 220px; left: 40%; bottom: 80px; background: rgba(16,185,129,.12); animation-delay: -8s; }
+@keyframes orb-float {
+  0%,100% { transform: translate3d(0,0,0) scale(1); }
+  33% { transform: translate3d(20px,-18px,0) scale(1.04); }
+  66% { transform: translate3d(-16px,14px,0) scale(0.97); }
+}
+main, header, footer { position: relative; z-index: 1; }
 .panel,
 .card {
   background: var(--mc-surface);
   border: 1px solid var(--mc-border);
   border-radius: var(--mc-radius);
   box-shadow: var(--mc-shadow);
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 220ms ease;
 }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15,23,42,.08); }
+.card.reveal { opacity: 0; transform: translateY(18px) scale(.985); }
+.card.reveal.visible { opacity: 1; transform: translateY(0) scale(1); transition: opacity 500ms cubic-bezier(.2,.8,.2,1), transform 500ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, border-color 180ms ease, background-color 180ms ease; }
 .field {
   width: 100%;
   border-radius: 0.75rem;
@@ -156,6 +178,10 @@ html[data-theme="dark"] body {
 .center-tooltip::before { border-top-color: #cbd5e1; }
 #map { height: 430px; width: 100%; border-radius: 0.85rem; z-index: 0; background: #e2e8f0; opacity: 0; transform: translateY(4px); transition: opacity 320ms ease, transform 320ms ease; }
 #map.map-ready { opacity: 1; transform: none; }
+.stat-pop { animation: stat-pop 420ms cubic-bezier(.2,.9,.2,1); }
+@keyframes stat-pop { 0%{transform:translateY(6px) scale(.96); opacity:.5} 60%{transform:translateY(-2px) scale(1.02); opacity:1} 100%{transform:none; opacity:1} }
+.pulse-glow { box-shadow: 0 0 0 0 rgba(14,165,233,.28); animation: pulse-glow 1.8s ease-out 1; }
+@keyframes pulse-glow { 0%{box-shadow:0 0 0 0 rgba(14,165,233,.28)} 100%{box-shadow:0 0 0 16px rgba(14,165,233,0)} }
 .leaflet-container { font-family: inherit; background: #e2e8f0; }
 html[data-theme="dark"] #map,
 html[data-theme="dark"] .leaflet-container { background: #1e293b; }
@@ -203,7 +229,19 @@ html[data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.72) contrast(1
 .btn-primary {
   background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
   color: #ffffff;
+  position: relative;
+  overflow: hidden;
 }
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -30%;
+  width: 40%;
+  transform: skewX(-20deg) translateX(-220%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  transition: transform 650ms ease;
+}
+.btn-primary:hover::after { transform: skewX(-20deg) translateX(420%); }
 .btn-secondary {
   background: rgba(2, 132, 199, 0.08);
   border-color: rgba(2, 132, 199, 0.35);
@@ -355,11 +393,15 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
   .theme-toggle-icon {
     transition: none !important;
   }
+  .bg-orb, .stat-pop, .pulse-glow, .btn-primary::after { animation: none !important; }
 }
 </style>
 
 </head>
 <body class="min-h-screen text-slate-900 antialiased selection:bg-cyan-50/25">
+  <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-c" aria-hidden="true"></div>
   <noscript>
     <div style="margin: 1rem auto; max-width: 56rem; padding: 0 1rem;">
       <div style="border: 1px solid rgba(217, 119, 6, 0.3); border-radius: 0.75rem; background: rgba(251, 191, 36, 0.1); padding: 1rem; color: #92400e; font-size: 0.875rem; line-height: 1.6;">
@@ -403,7 +445,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
     <div class="grid gap-6 lg:grid-cols-12">
       <section class="lg:col-span-7">
         <form id="citation-form" class="space-y-5" novalidate>
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5 flex items-start justify-between gap-3">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-700">Step 1</p>
@@ -444,7 +486,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5">
               <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-700">Step 2</p>
               <h2 class="mt-1 text-base font-semibold text-slate-900">Citation content</h2>
@@ -477,7 +519,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5">
               <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Step 3</p>
               <h2 class="mt-1 text-base font-semibold text-slate-900">Center location</h2>
@@ -524,7 +566,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700">Step 4</p>
@@ -568,7 +610,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             </button>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600">Ready to build</p>
@@ -613,7 +655,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
       <aside class="lg:col-span-5">
         <div class="sticky top-6 space-y-4">
-          <div class="card panel overflow-hidden rounded-2xl shadow-md shadow-sm">
+          <div class="card panel reveal overflow-hidden rounded-2xl shadow-md shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div class="flex items-center gap-2">
                 <span class="relative flex h-2 w-2">
@@ -649,7 +691,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             </div>
           </div>
 
-          <div class="card panel rounded-2xl p-5 shadow-md shadow-sm">
+          <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm">
             <div class="flex items-center gap-2">
               <div class="grid h-8 w-8 place-items-center rounded-lg border border-cyan-200 bg-cyan-50">
                 <svg viewBox="0 0 24 24" class="h-4 w-4 text-cyan-700" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -1488,9 +1530,20 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       function updateSummary() {
         const total = totalPinCount();
         const layers = totalLayerCount();
-        $('total-pins').textContent = fmt(total);
-        $('total-layers').textContent = layerLabel(layers);
-        $('ring-count').textContent = rings.length + (rings.length === 1 ? ' ring' : ' rings');
+        const pinsEl = $('total-pins');
+        const layersEl = $('total-layers');
+        const ringsEl = $('ring-count');
+        const newPins = fmt(total);
+        const newLayers = layerLabel(layers);
+        const newRings = rings.length + (rings.length === 1 ? ' ring' : ' rings');
+        [[pinsEl,newPins],[layersEl,newLayers],[ringsEl,newRings]].forEach(function(pair){
+          const el = pair[0], val = pair[1];
+          if (!el) return;
+          if (el.textContent !== val) {
+            el.textContent = val;
+            if (!prefersReducedMotion()) { el.classList.remove('stat-pop'); void el.offsetWidth; el.classList.add('stat-pop'); }
+          }
+        });
         $('total-progress').style.width = Math.min(100, (total / MAX_PINS) * 100) + '%';
 
         const requested = clampInt($('total-pins-input') ? $('total-pins-input').value : total, 0, 999999, total);
@@ -2053,8 +2106,15 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         }
       }
 
+      function initReveal() {
+        const cards = Array.from(document.querySelectorAll('.card.reveal'));
+        if (prefersReducedMotion()) { cards.forEach(function(c){ c.classList.add('visible'); }); return; }
+        cards.forEach(function(card, i){ setTimeout(function(){ card.classList.add('visible'); }, 90 * i); });
+      }
+
       function init() {
         initTheme();
+        initReveal();
         initMap();
         syncRingControls();
         renderRings();
