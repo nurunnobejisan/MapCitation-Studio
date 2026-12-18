@@ -8,8 +8,11 @@ Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.go
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.3.0-a3d11b?style=flat-square&labelColor=101828)
 ![Zero API keys](https://img.shields.io/badge/API%20keys-%240-22c55e?style=flat-square)
+![MIT license](https://img.shields.io/badge/license-MIT-101828?style=flat-square)
 ![Live on Vercel](https://img.shields.io/badge/Live%20demo-mapcitation--studio.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://mapcitation-studio.vercel.app/)
+![Design system](https://img.shields.io/badge/design-SEO--Studio-101828?style=flat-square&labelColor=a3d11b)](https://github.com/nurunnobejisan/SEO-Studio)
 
 ---
 
@@ -276,6 +279,15 @@ The suite covers:
 - API success, 400 validation errors, oversized input limits, default rings, aliases and filename sanitization
 
 ## Design notes
+
+### Theming: the SEO-Studio design system
+
+Since v1.3.0 the dashboard is skinned with the [SEO-Studio](https://github.com/nurunnobejisan/SEO-Studio) design language. Tokens live in the inline `<style>` block of `templates/index.html` (`--mc-*`) and are mirrored in [`DESIGN.md`](DESIGN.md); the Tailwind CDN config remaps the utility palette (`slate`, `cyan`, `violet`, `amber`, `emerald`, `rose`) onto those tokens so existing markup picks up the theme automatically.
+
+- One chromatic accent: brand lime `#a3d11b` (dark mode `#a8db22`) for the primary CTA, focus rings, progress bar and map center marker. Blue `#2563eb` is reserved for links/info.
+- Surfaces: `#f5f6f8` canvas, white cards, `#e4e7ec` hairlines, `#101828` ink; dark mode uses `#090c14` / `#101522`.
+- Typography: **Geist Sans** (Fontsource CDN) with system fallback, Geist Mono for coordinates.
+- Anti-slop: no gradient buttons or headlines, no blur orbs, no glow shadows, no card hover-lifts. Non-essential motion is disabled under `prefers-reduced-motion`.
 
 ### Center resolution and no defaults
 
