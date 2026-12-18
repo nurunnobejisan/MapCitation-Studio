@@ -132,6 +132,13 @@
   </style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased selection:bg-cyan-400/25">
+  <noscript>
+    <div style="margin: 1rem auto; max-width: 56rem; padding: 0 1rem;">
+      <div style="border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 0.75rem; background: rgba(251, 191, 36, 0.1); padding: 1rem; color: #fde68a; font-size: 0.875rem; line-height: 1.6;">
+        JavaScript is required for the interactive map, ring editor, and ZIP download. You can still generate exports by sending a JSON request directly to <code>POST /api/generate</code>.
+      </div>
+    </div>
+  </noscript>
   <header class="border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
     <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
       <div class="flex items-center gap-3">
@@ -174,27 +181,27 @@
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="sm:col-span-2">
                 <label class="label" for="business_name">Business name <span class="text-rose-400">*</span></label>
-                <input id="business_name" name="business_name" type="text" class="field" required
+                <input id="business_name" name="business_name" type="text" class="field" required maxlength="120"
                        autocomplete="organization" placeholder="Acme Emergency Plumbing">
               </div>
               <div class="sm:col-span-2">
                 <label class="label" for="address">Address</label>
-                <input id="address" name="address" type="text" class="field"
+                <input id="address" name="address" type="text" class="field" maxlength="240"
                        autocomplete="street-address" placeholder="123 Main Street, Miami, FL 33101">
               </div>
               <div>
                 <label class="label" for="phone">Phone</label>
-                <input id="phone" name="phone" type="tel" class="field"
+                <input id="phone" name="phone" type="tel" class="field" maxlength="60"
                        autocomplete="tel" placeholder="(305) 555-0100">
               </div>
               <div>
                 <label class="label" for="website">Website</label>
-                <input id="website" name="website" type="text" class="field"
+                <input id="website" name="website" type="text" class="field" maxlength="500"
                        inputmode="url" autocomplete="url" placeholder="https://example.com">
               </div>
               <div class="sm:col-span-2">
                 <label class="label" for="gmb_url">GMB / CID URL</label>
-                <input id="gmb_url" name="gmb_url" type="text" class="field"
+                <input id="gmb_url" name="gmb_url" type="text" class="field" maxlength="500"
                        inputmode="url" placeholder="https://maps.google.com/?cid=... or Google Business Profile link">
               </div>
             </div>
@@ -204,21 +211,31 @@
             <div class="mb-5">
               <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-400">Step 2</p>
               <h2 class="mt-1 text-base font-semibold text-white">Citation content</h2>
-              <p class="mt-1 text-xs text-slate-400">Keywords rotate across pins. Use <code class="rounded bg-slate-800 px-1 py-0.5 text-[11px] text-cyan-300">{keyword}</code> in the description to spin unique copy.</p>
+              <p class="mt-1 text-xs text-slate-400">Keywords are balanced across pins. Use <code class="rounded bg-slate-800 px-1 py-0.5 text-[11px] text-cyan-300">{keyword}</code> in the description to spin unique copy.</p>
             </div>
 
             <div class="space-y-4">
               <div>
                 <label class="label" for="keywords">Comma-separated keywords</label>
-                <input id="keywords" name="keywords" type="text" class="field"
+                <input id="keywords" name="keywords" type="text" class="field" maxlength="2000"
                        placeholder="emergency plumber, drain cleaning, water heater repair, 24 hour plumber">
-                <p class="mt-1.5 text-[11px] text-slate-500">Each pin randomly receives one keyword. Duplicates are removed automatically.</p>
+                <p class="mt-1.5 text-[11px] text-slate-500">Each pin receives one keyword, balanced evenly and shuffled across the export. Duplicates are removed automatically. Up to 30 keywords.</p>
               </div>
               <div>
                 <label class="label" for="description">Spin description</label>
-                <textarea id="description" name="description" rows="4" class="field resize-y"
+                <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000"
                           placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with licensed technicians. Call {phone} or visit {website}."></textarea>
-                <p class="mt-1.5 text-[11px] text-slate-500">Supported placeholders: <span class="text-slate-400">{keyword}</span>, <span class="text-slate-400">{business_name}</span>, <span class="text-slate-400">{address}</span>, <span class="text-slate-400">{phone}</span>, <span class="text-slate-400">{website}</span>, <span class="text-slate-400">{gmb_url}</span>.</p>
+                <p class="mt-1.5 text-[11px] text-slate-500">Supported placeholders: <span class="text-slate-400">{keyword}</span>, <span class="text-slate-400">{business_name}</span>, <span class="text-slate-400">{address}</span>, <span class="text-slate-400">{phone}</span>, <span class="text-slate-400">{website}</span>, <span class="text-slate-400">{gmb_url}</span>, <span class="text-slate-400">{center_lat}</span>, <span class="text-slate-400">{center_lng}</span>. Leave blank for an automatic NAP description.</p>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Live citation preview</p>
+                  <span id="keyword-summary" class="text-[10px] font-medium text-cyan-300"></span>
+                </div>
+                <p id="description-preview" class="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200" aria-live="polite"></p>
+                <div id="keyword-chips" class="mt-2.5 flex flex-wrap gap-1.5"></div>
+                <p id="description-preview-warning" class="mt-2 hidden text-[11px] leading-relaxed text-amber-300"></p>
+                <p class="mt-2 text-[10px] text-slate-500">Example uses the first keyword and your current center coordinates (6 decimals); each exported pin gets its own keyword.</p>
               </div>
             </div>
           </div>
@@ -241,7 +258,7 @@
                     Use
                   </button>
                 </div>
-                <p id="paste-status" class="mt-1.5 text-[11px] text-slate-500">Pasting a value such as <span class="text-slate-400">25.7826, -80.1341</span> fills both fields automatically.</p>
+                <p id="paste-status" class="mt-1.5 text-[11px] text-slate-500" aria-live="polite">Paste a value such as <span class="text-slate-400">25.7826, -80.1341</span> or a full Google Maps URL; both fields update automatically.</p>
               </div>
 
               <div class="grid gap-4 sm:grid-cols-2">
@@ -311,7 +328,7 @@
                 <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-800">
                   <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all duration-300" style="width: 75%"></div>
                 </div>
-                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500">Fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
+                <p id="summary-warning" class="mt-2 text-[11px] text-slate-500">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
               </div>
               <button id="generate-btn" type="submit"
                       class="group flex w-full flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
@@ -335,21 +352,27 @@
       <aside class="lg:col-span-5">
         <div class="sticky top-6 space-y-4">
           <div class="panel overflow-hidden rounded-2xl shadow-2xl shadow-black/20">
-            <div class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
               <div class="flex items-center gap-2">
                 <span class="relative flex h-2 w-2">
                   <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
                   <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
                 </span>
-                <p class="text-xs font-semibold text-slate-200">Live ring preview</p>
+                <p class="text-xs font-semibold text-slate-200">Live map preview</p>
               </div>
-              <button id="fit-map" type="button"
-                      class="rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
-                Fit rings
-              </button>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button id="preview-pins" type="button" aria-pressed="false"
+                        class="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-cyan-400/20 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:cursor-wait disabled:opacity-60">
+                  Preview pins
+                </button>
+                <button id="fit-map" type="button"
+                        class="rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/30">
+                  Fit rings
+                </button>
+              </div>
             </div>
             <div class="relative p-2">
-              <div id="map" aria-label="Map showing the citation center and concentric rings"></div>
+              <div id="map" aria-label="Map showing the citation center, concentric rings and optional sampled pins"></div>
               <div class="pointer-events-none absolute left-4 top-4 rounded-lg border border-white/10 bg-slate-950/80 px-2.5 py-1.5 text-[10px] font-medium text-slate-300 shadow-lg backdrop-blur">
                 Click map to set center
               </div>
@@ -359,6 +382,7 @@
                 <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Ring legend</p>
                 <p id="center-display" class="font-mono text-[10px] text-slate-400">25.782600, -80.134100</p>
               </div>
+              <div id="preview-summary" class="mb-2 hidden rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90" role="status"></div>
               <div id="map-legend" class="space-y-1.5"></div>
             </div>
           </div>
@@ -410,15 +434,22 @@
       const MAX_PINS = 20000;
       const MAX_LAYERS = 10;
       const CHUNK_SIZE = 2000;
+      const MAX_EDITOR_RINGS = 10;
+      const MAX_KEYWORDS = 30;
+      const MAX_KEYWORDS_TEXT_LENGTH = 2000;
       const DEFAULT_CENTER = { lat: 25.7826, lng: -80.1341 };
       const RING_COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#60a5fa', '#c084fc', '#f97316', '#4ade80'];
       const PRESET_RADII = {
         4: [[0, 1.5], [1.5, 4], [4, 8], [8, 15]],
         5: [[0, 1.5], [1.5, 4], [4, 8], [8, 12], [12, 18]]
       };
+      const PLACEHOLDER_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
+      const PREVIEW_SUMMARY_CLASS = 'mb-2 rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-100/90';
+      const PREVIEW_ERROR_CLASS = 'mb-2 rounded-lg border border-rose-400/30 bg-rose-400/10 px-2.5 py-2 text-[10px] leading-relaxed text-rose-200';
 
       const $ = (id) => document.getElementById(id);
       const fmt = (value) => Number(value || 0).toLocaleString('en-US');
+      const layerLabel = (count) => fmt(count) + (Number(count) === 1 ? ' layer' : ' layers');
       const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
       const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => escapeMap[char]);
 
@@ -428,6 +459,15 @@
       let isGenerating = false;
       let centerTimer = null;
       let rings = makePresetRings(15000, 4);
+      let previewLayer = null;
+      let previewActive = false;
+      let previewBusy = false;
+      let previewRequestId = 0;
+
+      function setFieldInvalid(input, invalid) {
+        if (!input) return;
+        input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+      }
 
       function makePresetRings(total, count) {
         const radii = PRESET_RADII[count] || Array.from({ length: count }, (_, index) => [index * 3, (index + 1) * 3]);
@@ -449,17 +489,171 @@
         return ((lng + 180) % 360 + 360) % 360 - 180;
       }
 
+      function readCoord(id, min, max) {
+        const input = $(id);
+        if (!input || String(input.value).trim() === '') return null;
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value < min || value > max) return null;
+        return value;
+      }
+
       function readCenter() {
-        const lat = parseFloat($('center_lat').value);
-        const lng = parseFloat($('center_lng').value);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-        return { lat, lng };
+        const lat = readCoord('center_lat', -90, 90);
+        const lng = readCoord('center_lng', -180, 180);
+        if (lat === null || lng === null) return null;
+        return { lat: lat, lng: lng };
+      }
+
+      function updateRequiredFieldValidity(force) {
+        const nameInput = $('business_name');
+        if (force || nameInput.dataset.touched === '1') {
+          setFieldInvalid(nameInput, !nameInput.value.trim());
+        }
+        const latInput = $('center_lat');
+        const lngInput = $('center_lng');
+        if (force || latInput.dataset.touched === '1') {
+          setFieldInvalid(latInput, readCoord('center_lat', -90, 90) === null);
+        }
+        if (force || lngInput.dataset.touched === '1') {
+          setFieldInvalid(lngInput, readCoord('center_lng', -180, 180) === null);
+        }
+      }
+
+      function totalPinCount() {
+        return rings.reduce(function (sum, ring) {
+          const count = Math.floor(Number(ring.count));
+          return sum + (Number.isFinite(count) && count > 0 ? count : 0);
+        }, 0);
+      }
+
+      function parseKeywordList(raw) {
+        const seen = new Set();
+        const result = [];
+        String(raw || '').split(/[,;\n\r]+/).forEach(function (item) {
+          let keyword = item.trim().replace(/\s+/g, ' ');
+          if (!keyword) return;
+          keyword = keyword.slice(0, 200);
+          const key = keyword.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            result.push(keyword);
+          }
+        });
+        return result;
+      }
+
+      function keywordQuotas(keywords, total) {
+        if (!keywords.length || total <= 0) return [];
+        const base = Math.floor(total / keywords.length);
+        const remainder = total % keywords.length;
+        return keywords.map(function (keyword, index) {
+          return { keyword: keyword, count: base + (index < remainder ? 1 : 0) };
+        });
+      }
+
+      function defaultDescriptionTemplate(context) {
+        const parts = [context.keyword + ' - ' + context.business_name];
+        if (context.address) parts.push(context.address);
+        if (context.phone) parts.push('Phone: ' + context.phone);
+        if (context.website) parts.push('Website: ' + context.website);
+        return parts.join('. ') + '.';
+      }
+
+      function renderDescriptionTemplate(template, context) {
+        const unknown = [];
+        const text = String(template || '').replace(PLACEHOLDER_RE, function (match, name) {
+          const key = name.toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(context, key)) return String(context[key]);
+          if (unknown.indexOf(match) === -1) unknown.push(match);
+          return match;
+        });
+        return { text: text, unknown: unknown };
+      }
+
+      function updateCitationPreview() {
+        const preview = $('description-preview');
+        if (!preview) return;
+        const rawKeywords = $('keywords').value;
+        const keywords = parseKeywordList(rawKeywords);
+        const businessName = $('business_name').value.trim();
+        const effectiveKeywords = keywords.length ? keywords : [businessName || 'Local Business'];
+        const center = readCenter();
+        const context = {
+          keyword: effectiveKeywords[0],
+          business_name: businessName || 'Local Business',
+          address: $('address').value.trim(),
+          phone: $('phone').value.trim(),
+          website: $('website').value.trim(),
+          gmb_url: $('gmb_url').value.trim(),
+          center_lat: center ? center.lat.toFixed(6) : '',
+          center_lng: center ? center.lng.toFixed(6) : ''
+        };
+        let template = $('description').value.trim();
+        let rendered;
+        if (!template && !businessName) {
+          rendered = { text: '', unknown: [] };
+          preview.textContent = 'Enter a business name to preview the automatic NAP description.';
+          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed italic text-slate-500';
+        } else {
+          if (!template) template = defaultDescriptionTemplate(context);
+          rendered = renderDescriptionTemplate(template, context);
+          preview.textContent = rendered.text;
+          preview.className = 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200';
+        }
+
+        const total = totalPinCount();
+        const quotas = keywordQuotas(effectiveKeywords, total);
+        $('keyword-summary').textContent = keywords.length
+          ? fmt(keywords.length) + (keywords.length === 1 ? ' keyword' : ' keywords')
+          : 'No keywords - using business name';
+
+        const chips = $('keyword-chips');
+        if (!quotas.length) {
+          chips.innerHTML = '<span class="text-[10px] text-slate-500">Add at least one pin to preview keyword distribution.</span>';
+        } else {
+          const shown = quotas.slice(0, 6);
+          chips.innerHTML = shown.map(function (item) {
+            return '<span class="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[10px] text-slate-300">' +
+              escapeHtml(item.keyword) +
+              ' <span class="text-slate-500">&times; ' + fmt(item.count) + '</span>' +
+              '</span>';
+          }).join('') + (quotas.length > 6
+            ? '<span class="self-center text-[10px] text-slate-500">+' + (quotas.length - 6) + ' more</span>'
+            : '');
+        }
+
+        const warnings = [];
+        if (keywords.length > MAX_KEYWORDS) {
+          warnings.push('Use ' + MAX_KEYWORDS + ' keywords or fewer (currently ' + keywords.length + ').');
+        }
+        if (rawKeywords.length > MAX_KEYWORDS_TEXT_LENGTH) {
+          warnings.push('Keywords must be ' + fmt(MAX_KEYWORDS_TEXT_LENGTH) + ' characters or fewer.');
+        }
+        if (rendered.unknown.length) {
+          warnings.push(
+            'Unrecognized placeholder' + (rendered.unknown.length === 1 ? '' : 's') +
+            ' left as-is: ' + rendered.unknown.join(', ') +
+            '. Check the spelling or use one of the supported placeholders above.'
+          );
+        }
+        const warning = $('description-preview-warning');
+        if (warnings.length) {
+          warning.textContent = warnings.join(' ');
+          warning.classList.remove('hidden');
+        } else {
+          warning.textContent = '';
+          warning.classList.add('hidden');
+        }
       }
 
       function initMap() {
         if (typeof L === 'undefined') {
           showStatus('error', 'The map library could not load. You can still enter coordinates and generate the ZIP.');
+          const previewButton = $('preview-pins');
+          if (previewButton) {
+            previewButton.disabled = true;
+            previewButton.title = 'Map library unavailable';
+          }
           return;
         }
         map = L.map('map', { zoomControl: true, attributionControl: true })
@@ -496,13 +690,20 @@
 
       function setCenter(lat, lng, options) {
         const opts = options || {};
-        const safeLat = Math.max(-90, Math.min(90, Number(lat)));
-        const safeLng = normalizeLng(Number(lng));
-        if (!Number.isFinite(safeLat) || !Number.isFinite(safeLng)) return;
+        const rawLat = Number(lat);
+        const rawLng = Number(lng);
+        if (!Number.isFinite(rawLat) || !Number.isFinite(rawLng)) return;
+        const safeLat = Math.max(-90, Math.min(90, rawLat));
+        const safeLng = normalizeLng(rawLng);
         $('center_lat').value = Number(safeLat.toFixed(6));
         $('center_lng').value = Number(safeLng.toFixed(6));
+        setFieldInvalid($('center_lat'), false);
+        setFieldInvalid($('center_lng'), false);
         $('center-display').textContent = safeLat.toFixed(6) + ', ' + safeLng.toFixed(6);
-        if (centerMarker) centerMarker.setLatLng([safeLat, safeLng]);
+        if (centerMarker) {
+          centerMarker.setLatLng([safeLat, safeLng]);
+          centerMarker.setOpacity(1);
+        }
         if (map && opts.pan !== false) map.panTo([safeLat, safeLng], { animate: true });
         drawCircles();
         updateSummary();
@@ -511,9 +712,14 @@
       function syncCenterFromInputs() {
         const center = readCenter();
         if (!center) {
+          if (centerMarker) centerMarker.setOpacity(0);
+          $('center-display').textContent = 'Invalid coordinates';
+          drawCircles();
           updateSummary();
+          updateRequiredFieldValidity(false);
           return;
         }
+        if (centerMarker) centerMarker.setOpacity(1);
         $('center-display').textContent = center.lat.toFixed(6) + ', ' + center.lng.toFixed(6);
         if (centerMarker) centerMarker.setLatLng([center.lat, center.lng]);
         if (map) map.panTo([center.lat, center.lng], { animate: true });
@@ -527,6 +733,7 @@
       }
 
       function drawCircles() {
+        invalidatePreview();
         if (!map) return;
         ringLayers.forEach(function (layer) {
           if (map.hasLayer(layer)) map.removeLayer(layer);
@@ -579,6 +786,147 @@
         map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
       }
 
+      function updatePreviewButton() {
+        const button = $('preview-pins');
+        if (!button) return;
+        if (previewBusy) {
+          button.disabled = true;
+          button.textContent = 'Sampling...';
+          button.setAttribute('aria-pressed', 'false');
+          return;
+        }
+        button.disabled = false;
+        button.textContent = previewActive ? 'Hide sample pins' : 'Preview pins';
+        button.setAttribute('aria-pressed', String(previewActive));
+      }
+
+      function hidePreviewSummary() {
+        const summary = $('preview-summary');
+        if (!summary) return;
+        summary.className = PREVIEW_SUMMARY_CLASS;
+        summary.innerHTML = '';
+        summary.classList.add('hidden');
+      }
+
+      function clearPreview() {
+        previewRequestId += 1;
+        previewBusy = false;
+        if (previewLayer && map && map.hasLayer(previewLayer)) map.removeLayer(previewLayer);
+        previewLayer = null;
+        previewActive = false;
+        hidePreviewSummary();
+        updatePreviewButton();
+      }
+
+      function invalidatePreview() {
+        const summary = $('preview-summary');
+        if (previewActive || previewBusy || previewLayer || (summary && !summary.classList.contains('hidden'))) {
+          clearPreview();
+        }
+      }
+
+      function buildPinPopup(pin) {
+        const container = document.createElement('div');
+        container.className = 'space-y-1 text-xs';
+        const title = document.createElement('p');
+        title.className = 'font-semibold text-slate-100';
+        title.textContent = pin.keyword || 'Citation pin';
+        const ring = document.createElement('p');
+        ring.className = 'text-slate-400';
+        ring.textContent = pin.ring_name || ('Ring ' + pin.ring);
+        const coords = document.createElement('p');
+        coords.className = 'font-mono text-[10px] text-cyan-300';
+        coords.textContent = Number(pin.lat).toFixed(6) + ', ' + Number(pin.lng).toFixed(6);
+        container.appendChild(title);
+        container.appendChild(ring);
+        container.appendChild(coords);
+        return container;
+      }
+
+      function renderPreview(data) {
+        if (!map) return;
+        if (previewLayer && map.hasLayer(previewLayer)) map.removeLayer(previewLayer);
+        previewLayer = L.layerGroup().addTo(map);
+        const sample = Array.isArray(data.sample) ? data.sample : [];
+        sample.forEach(function (pin) {
+          const ringIndex = Math.max(0, Number(pin.ring) - 1);
+          const color = RING_COLORS[ringIndex % RING_COLORS.length];
+          const marker = L.circleMarker([Number(pin.lat), Number(pin.lng)], {
+            radius: 3.5,
+            color: '#020617',
+            weight: 0.75,
+            opacity: 0.9,
+            fillColor: color,
+            fillOpacity: 0.9,
+            bubblingMouseEvents: false
+          });
+          marker.bindPopup(buildPinPopup(pin));
+          marker.addTo(previewLayer);
+        });
+        previewActive = sample.length > 0;
+        const summary = $('preview-summary');
+        if (summary) {
+          summary.className = PREVIEW_SUMMARY_CLASS;
+          if (sample.length) {
+            summary.innerHTML = 'Showing <strong>' + fmt(data.sample_count) + '</strong> sampled pins of <strong>' + fmt(data.total_pins) + '</strong> across ' + layerLabel(data.total_layers) + '. Markers are colored by ring; click a marker for its keyword and coordinates.';
+            summary.classList.remove('hidden');
+          } else {
+            summary.classList.add('hidden');
+            summary.textContent = '';
+          }
+        }
+      }
+
+      async function togglePreview() {
+        if (previewBusy) return;
+        if (previewActive) {
+          clearPreview();
+          return;
+        }
+        if (typeof L === 'undefined' || !map) {
+          showStatus('error', 'The map library could not load, so sample pins cannot be previewed. Coordinate entry and ZIP generation still work.');
+          return;
+        }
+        updateSummary();
+        const validationError = validateForm();
+        if (validationError) {
+          reportValidationError(validationError);
+          return;
+        }
+        const payload = collectPayload();
+        const requestId = ++previewRequestId;
+        previewBusy = true;
+        hidePreviewSummary();
+        updatePreviewButton();
+        try {
+          const response = await fetch('/api/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (requestId !== previewRequestId) return;
+          if (!response.ok) throw new Error(await readErrorMessage(response));
+          const data = await response.json();
+          if (requestId !== previewRequestId) return;
+          renderPreview(data);
+        } catch (error) {
+          if (requestId !== previewRequestId) return;
+          const message = error && error.message ? error.message : 'Unknown error';
+          const summary = $('preview-summary');
+          if (summary) {
+            summary.className = PREVIEW_ERROR_CLASS;
+            summary.textContent = 'Preview failed: ' + message;
+            summary.classList.remove('hidden');
+          }
+          showStatus('error', '<strong>Preview failed.</strong> ' + escapeHtml(message));
+        } finally {
+          if (requestId === previewRequestId) {
+            previewBusy = false;
+            updatePreviewButton();
+          }
+        }
+      }
+
       function renderRings() {
         const container = $('rings');
         container.innerHTML = rings.map(function (ring, index) {
@@ -629,17 +977,14 @@
       }
 
       function updateSummary() {
-        const total = rings.reduce(function (sum, ring) {
-          const count = Math.floor(Number(ring.count));
-          return sum + (Number.isFinite(count) && count > 0 ? count : 0);
-        }, 0);
+        const total = totalPinCount();
         const layers = Math.ceil(total / CHUNK_SIZE);
         $('total-pins').textContent = fmt(total);
-        $('total-layers').textContent = fmt(layers) + (layers === 1 ? ' layer' : ' layers');
+        $('total-layers').textContent = layerLabel(layers);
         $('ring-count').textContent = rings.length + (rings.length === 1 ? ' ring' : ' rings');
         $('total-progress').style.width = Math.min(100, (total / MAX_PINS) * 100) + '%';
 
-        let message = 'Fits within the 20,000-pin / 10-layer Google My Maps ceiling.';
+        let message = 'Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.';
         let invalid = false;
         if (total < 1) {
           message = 'Add at least one pin to generate an export.';
@@ -656,8 +1001,8 @@
             const min = Number(ring.min);
             const max = Number(ring.max);
             const count = Number(ring.count);
-            if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(count) || min < 0 || max <= min || count < 0) {
-              message = 'Ring ' + (index + 1) + ' needs a valid radius and pin count.';
+            if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(count) || !Number.isInteger(count) || min < 0 || max <= min || max > 20000 || count < 0) {
+              message = 'Ring ' + (index + 1) + ' needs a valid radius (0-20,000 km) and whole-number pin count.';
               invalid = true;
               break;
             }
@@ -674,13 +1019,11 @@
           const min = Number(ring.min);
           const max = Number(ring.max);
           const count = Number(ring.count);
-          const minInput = row.querySelector('[data-field="min"]');
-          const maxInput = row.querySelector('[data-field="max"]');
-          const countInput = row.querySelector('[data-field="count"]');
-          if (minInput) minInput.setAttribute('aria-invalid', String(!Number.isFinite(min) || min < 0));
-          if (maxInput) maxInput.setAttribute('aria-invalid', String(!Number.isFinite(max) || max <= min));
-          if (countInput) countInput.setAttribute('aria-invalid', String(!Number.isFinite(count) || count < 0));
+          setFieldInvalid(row.querySelector('[data-field="min"]'), !Number.isFinite(min) || min < 0);
+          setFieldInvalid(row.querySelector('[data-field="max"]'), !Number.isFinite(max) || max <= min || max > 20000);
+          setFieldInvalid(row.querySelector('[data-field="count"]'), !Number.isFinite(count) || !Number.isInteger(count) || count < 0);
         });
+        updateCitationPreview();
       }
 
       function showStatus(type, html) {
@@ -725,17 +1068,44 @@
         return null;
       }
 
-      function handlePasteInput() {
+      function isShortMapsLink(value) {
+        return /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)(\/|\?|$)/i.test(value);
+      }
+
+      function handlePasteInput(force) {
         const status = $('paste-status');
-        const parsed = parseCoordinates($('paste_coords').value);
-        if (!parsed) {
+        const input = $('paste_coords');
+        const value = String(input.value || '').trim();
+        if (!value) {
           status.className = 'mt-1.5 text-[11px] text-slate-500';
-          status.textContent = 'Waiting for a valid "lat, lng" pair or Google Maps URL...';
-          return;
+          status.innerHTML = 'Paste a value such as <span class="text-slate-400">25.7826, -80.1341</span> or a full Google Maps URL; both fields update automatically.';
+          setFieldInvalid(input, false);
+          return false;
         }
+        if (isShortMapsLink(value)) {
+          status.className = 'mt-1.5 text-[11px] text-amber-300';
+          status.textContent = 'Short Google Maps links cannot be read in the browser. Open the link, then copy the full URL or the "lat, lng" coordinates from the address bar.';
+          setFieldInvalid(input, Boolean(force));
+          return false;
+        }
+        const parsed = parseCoordinates(value);
+        if (!parsed) {
+          if (force) {
+            status.className = 'mt-1.5 text-[11px] text-rose-300';
+            status.textContent = 'Could not find a valid "lat, lng" pair in that value. Latitude must be -90 to 90 and longitude -180 to 180.';
+            setFieldInvalid(input, true);
+          } else {
+            status.className = 'mt-1.5 text-[11px] text-slate-500';
+            status.textContent = 'Waiting for a valid "lat, lng" pair or full Google Maps URL...';
+            setFieldInvalid(input, false);
+          }
+          return false;
+        }
+        setFieldInvalid(input, false);
         setCenter(parsed.lat, parsed.lng, { pan: true });
         status.className = 'mt-1.5 text-[11px] text-emerald-300';
         status.innerHTML = 'Loaded <span class="font-mono">' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6) + '</span> from the pasted value.';
+        return true;
       }
 
       function filenameFromDisposition(header) {
@@ -761,40 +1131,85 @@
       }
 
       function validateForm() {
-        const businessName = $('business_name').value.trim();
-        if (!businessName) return 'Enter a business name before generating the ZIP.';
-        const center = readCenter();
-        if (!center) return 'Enter valid center coordinates (latitude -90 to 90, longitude -180 to 180).';
-        if (!rings.length) return 'Add at least one ring.';
+        const businessNameInput = $('business_name');
+        const businessName = businessNameInput.value.trim();
+        if (!businessName) {
+          return { message: 'Enter a business name before generating the ZIP.', focus: businessNameInput };
+        }
+        const latInput = $('center_lat');
+        const lngInput = $('center_lng');
+        if (readCoord('center_lat', -90, 90) === null) {
+          return { message: 'Enter a valid center latitude between -90 and 90.', focus: latInput };
+        }
+        if (readCoord('center_lng', -180, 180) === null) {
+          return { message: 'Enter a valid center longitude between -180 and 180.', focus: lngInput };
+        }
+        const keywordsInput = $('keywords');
+        const keywordList = parseKeywordList(keywordsInput.value);
+        if (keywordList.length > MAX_KEYWORDS) {
+          setFieldInvalid(keywordsInput, true);
+          return { message: 'Use ' + MAX_KEYWORDS + ' keywords or fewer. Currently ' + fmt(keywordList.length) + '.', focus: keywordsInput };
+        }
+        if (keywordsInput.value.length > MAX_KEYWORDS_TEXT_LENGTH) {
+          setFieldInvalid(keywordsInput, true);
+          return { message: 'Keywords must be ' + fmt(MAX_KEYWORDS_TEXT_LENGTH) + ' characters or fewer.', focus: keywordsInput };
+        }
+        if ($('description').value.length > 2000) {
+          return { message: 'Description must be 2,000 characters or fewer.', focus: $('description') };
+        }
+        if (!rings.length) return { message: 'Add at least one ring.', focus: $('add-ring') };
         let total = 0;
         for (let index = 0; index < rings.length; index += 1) {
           const ring = rings[index];
           const min = Number(ring.min);
           const max = Number(ring.max);
           const count = Number(ring.count);
-          if (!Number.isFinite(min) || !Number.isFinite(max)) return 'Ring ' + (index + 1) + ': enter numeric inner and outer radii.';
-          if (min < 0) return 'Ring ' + (index + 1) + ': inner radius cannot be negative.';
-          if (max <= min) return 'Ring ' + (index + 1) + ': outer radius must be greater than inner radius.';
-          if (max > 20000) return 'Ring ' + (index + 1) + ': outer radius must be 20,000 km or less.';
-          if (!Number.isInteger(count) || count < 0) return 'Ring ' + (index + 1) + ': pin count must be a whole number of 0 or more.';
+          const row = document.querySelector('[data-ring-index="' + index + '"]');
+          const ringField = function (field) {
+            return row ? row.querySelector('[data-field="' + field + '"]') : null;
+          };
+          if (!Number.isFinite(min) || !Number.isFinite(max)) {
+            return { message: 'Ring ' + (index + 1) + ': enter numeric inner and outer radii.', focus: ringField('min') };
+          }
+          if (min < 0) {
+            return { message: 'Ring ' + (index + 1) + ': inner radius cannot be negative.', focus: ringField('min') };
+          }
+          if (max <= min) {
+            return { message: 'Ring ' + (index + 1) + ': outer radius must be greater than inner radius.', focus: ringField('max') };
+          }
+          if (max > 20000) {
+            return { message: 'Ring ' + (index + 1) + ': outer radius must be 20,000 km or less.', focus: ringField('max') };
+          }
+          if (!Number.isInteger(count) || count < 0) {
+            return { message: 'Ring ' + (index + 1) + ': pin count must be a whole number of 0 or more.', focus: ringField('count') };
+          }
           total += count;
         }
-        if (total < 1 || total > MAX_PINS) return 'Total pins must be between 1 and ' + fmt(MAX_PINS) + '. Currently ' + fmt(total) + '.';
-        if (Math.ceil(total / CHUNK_SIZE) > MAX_LAYERS) return 'This configuration needs ' + Math.ceil(total / CHUNK_SIZE) + ' layers; Google My Maps allows ' + MAX_LAYERS + '.';
+        if (total < 1 || total > MAX_PINS) {
+          return {
+            message: 'Total pins must be between 1 and ' + fmt(MAX_PINS) + '. Currently ' + fmt(total) + '.',
+            focus: $('rings').querySelector('input[data-field="count"]')
+          };
+        }
+        if (Math.ceil(total / CHUNK_SIZE) > MAX_LAYERS) {
+          return {
+            message: 'This configuration needs ' + Math.ceil(total / CHUNK_SIZE) + ' layers; Google My Maps allows ' + MAX_LAYERS + '.',
+            focus: $('rings').querySelector('input[data-field="count"]')
+          };
+        }
         return null;
       }
 
-      async function handleSubmit(event) {
-        event.preventDefault();
-        if (isGenerating) return;
-        updateSummary();
-        const validationError = validateForm();
-        if (validationError) {
-          showStatus('error', '<strong>Check the form.</strong> ' + escapeHtml(validationError));
-          return;
-        }
+      function reportValidationError(error) {
+        if (!error) return;
+        updateRequiredFieldValidity(true);
+        if (error.focus && typeof error.focus.focus === 'function') error.focus.focus();
+        showStatus('error', '<strong>Check the form.</strong> ' + escapeHtml(error.message));
+      }
+
+      function collectPayload() {
         const center = readCenter();
-        const payload = {
+        return {
           business_name: $('business_name').value.trim(),
           address: $('address').value.trim(),
           phone: $('phone').value.trim(),
@@ -812,32 +1227,46 @@
             };
           })
         };
+      }
+
+      async function readErrorMessage(response) {
+        let message = 'Request failed with status ' + response.status + '.';
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.indexOf('application/json') !== -1) {
+          const data = await response.json().catch(function () { return null; });
+          if (data && data.detail) {
+            message = Array.isArray(data.detail)
+              ? data.detail.map(function (item) { return item.msg || String(item); }).join('; ')
+              : String(data.detail);
+          }
+        } else {
+          const text = await response.text().catch(function () { return ''; });
+          if (text) message = text.slice(0, 500);
+        }
+        return message;
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        if (isGenerating) return;
+        updateSummary();
+        const validationError = validateForm();
+        if (validationError) {
+          reportValidationError(validationError);
+          return;
+        }
+        const payload = collectPayload();
         const total = payload.rings.reduce(function (sum, ring) { return sum + ring.count; }, 0);
         const layers = Math.ceil(total / CHUNK_SIZE);
         setLoading(true);
-        showStatus('info', 'Generating <strong>' + fmt(total) + '</strong> pins across <strong>' + layers + '</strong> layers and packaging the ZIP. This can take a few seconds...');
+        showStatus('info', 'Generating <strong>' + fmt(total) + '</strong> pins across <strong>' + layerLabel(layers) + '</strong> and packaging the ZIP. This can take a few seconds...');
         try {
           const response = await fetch('/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/zip' },
             body: JSON.stringify(payload)
           });
-          if (!response.ok) {
-            let message = 'Request failed with status ' + response.status + '.';
-            const contentType = response.headers.get('content-type') || '';
-            if (contentType.indexOf('application/json') !== -1) {
-              const data = await response.json().catch(function () { return null; });
-              if (data && data.detail) {
-                message = Array.isArray(data.detail)
-                  ? data.detail.map(function (item) { return item.msg || String(item); }).join('; ')
-                  : String(data.detail);
-              }
-            } else {
-              const text = await response.text().catch(function () { return ''; });
-              if (text) message = text.slice(0, 500);
-            }
-            throw new Error(message);
-          }
+          if (!response.ok) throw new Error(await readErrorMessage(response));
           const blob = await response.blob();
           const filename = filenameFromDisposition(response.headers.get('content-disposition')) || 'MapCitation_Studio.zip';
           const url = URL.createObjectURL(blob);
@@ -855,7 +1284,7 @@
               '<svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 flex-none text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
               '<div>' +
                 '<p class="font-semibold text-emerald-100">ZIP downloaded: ' + escapeHtml(filename) + '</p>' +
-                '<p class="mt-1">' + escapeHtml(fmt(generatedPins)) + ' pins across ' + escapeHtml(generatedLayers) + ' layers (' + formatBytes(blob.size) + ').</p>' +
+                '<p class="mt-1">' + escapeHtml(fmt(generatedPins)) + ' pins across ' + escapeHtml(layerLabel(generatedLayers)) + ' (' + formatBytes(blob.size) + ').</p>' +
                 '<p class="mt-1 text-emerald-200/80">Upload <span class="font-mono text-emerald-100">MASTER_UPLOAD_THIS_FILE.kml</span> from the ZIP to <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener" class="font-semibold underline decoration-emerald-400/40 underline-offset-2 hover:text-white">Google My Maps</a>. CSV backups and the upload guide are inside the ZIP.</p>' +
               '</div>' +
             '</div>'
@@ -876,13 +1305,8 @@
         const ring = rings[index];
         if (!ring) return;
         const field = input.dataset.field;
-        if (field === 'count') {
-          const count = parseInt(input.value, 10);
-          ring.count = Number.isFinite(count) ? count : 0;
-        } else {
-          const radius = parseFloat(input.value);
-          ring[field] = Number.isFinite(radius) ? radius : 0;
-        }
+        const raw = input.value.trim();
+        ring[field] = raw === '' ? NaN : Number(raw);
         updateSummary();
         updateLegend();
         drawCircles();
@@ -895,8 +1319,8 @@
       }
 
       function addRing() {
-        if (rings.length >= 10) {
-          showStatus('error', 'Keep the dashboard to 10 rings or fewer. Google My Maps allows at most 10 layers per map.');
+        if (rings.length >= MAX_EDITOR_RINGS) {
+          showStatus('error', 'The editor supports up to ' + MAX_EDITOR_RINGS + ' rings. Remove a ring before adding another.');
           return;
         }
         const previous = rings[rings.length - 1] || { max: 0 };
@@ -945,16 +1369,51 @@
         $('preset-15k').addEventListener('click', function () { applyPreset(15000, 4); });
         $('preset-20k').addEventListener('click', function () { applyPreset(20000, 5); });
         $('fit-map').addEventListener('click', fitRings);
-        $('parse-coords').addEventListener('click', handlePasteInput);
-        $('paste_coords').addEventListener('input', handlePasteInput);
+        $('preview-pins').addEventListener('click', togglePreview);
+        $('parse-coords').addEventListener('click', function () { handlePasteInput(true); });
+        $('paste_coords').addEventListener('input', function () { handlePasteInput(false); });
         $('paste_coords').addEventListener('keydown', function (event) {
           if (event.key === 'Enter') {
             event.preventDefault();
-            handlePasteInput();
+            handlePasteInput(true);
           }
         });
-        $('center_lat').addEventListener('input', scheduleCenterSync);
-        $('center_lng').addEventListener('input', scheduleCenterSync);
+
+        ['business_name', 'address', 'phone', 'website', 'gmb_url', 'keywords', 'description'].forEach(function (id) {
+          const input = $(id);
+          input.addEventListener('input', function () {
+            input.dataset.touched = '1';
+            if (id === 'business_name') {
+              updateRequiredFieldValidity(false);
+              invalidatePreview();
+            }
+            if (id === 'keywords') {
+              const tooMany = parseKeywordList(input.value).length > MAX_KEYWORDS;
+              setFieldInvalid(input, tooMany || input.value.length > MAX_KEYWORDS_TEXT_LENGTH);
+              invalidatePreview();
+            }
+            updateCitationPreview();
+          });
+          input.addEventListener('blur', function () {
+            input.dataset.touched = '1';
+            if (id === 'business_name') updateRequiredFieldValidity(false);
+          });
+        });
+
+        ['center_lat', 'center_lng'].forEach(function (id) {
+          const input = $(id);
+          input.addEventListener('input', function () {
+            input.dataset.touched = '1';
+            updateRequiredFieldValidity(false);
+            invalidatePreview();
+            scheduleCenterSync();
+          });
+          input.addEventListener('blur', function () {
+            input.dataset.touched = '1';
+            updateRequiredFieldValidity(false);
+          });
+        });
+
         $('rings').addEventListener('input', handleRingInput);
         $('rings').addEventListener('click', handleRingClick);
         window.addEventListener('resize', function () {

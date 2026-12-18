@@ -7,7 +7,7 @@ import random
 import re
 import unicodedata
 from pathlib import Path
-from typing import Any, List, Optional, Union
+from typing import Any, List, Optional, Sequence, Union
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -20,13 +20,31 @@ from app.generator import (
     MAX_LAYERS,
     MAX_PINS,
     RingSpec,
+    allocate_keyword_counts,
+    build_citation_points,
     default_rings,
     generate_citation_zip,
     normalize_rings,
+    parse_keywords,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
+
+APP_VERSION = "1.1.0"
+MAX_RINGS = 20
+MAX_RING_NAME_LENGTH = 80
+MAX_KEYWORDS = 30
+MAX_KEYWORDS_TEXT_LENGTH = 2000
+PREVIEW_SAMPLE_LIMIT = 300
+FIELD_LIMITS = (
+    ("business_name", "Business name", 120),
+    ("address", "Address", 240),
+    ("phone", "Phone", 60),
+    ("website", "Website", 500),
+    ("gmb_url", "GMB / CID URL", 500),
+    ("description", "Description", 2000),
+)
 
 app = FastAPI(
     title="MapCitation Studio",
@@ -34,7 +52,7 @@ app = FastAPI(
         "Generate up to 20,000 multi-circle Google My Maps citation pins "
         "with a single KML upload. Zero paid API keys."
     ),
-    version="1.0.0",
+    version=APP_VERSION,
 )
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -92,6 +110,41 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
     if not business_name:
         raise HTTPException(status_code=400, detail="Business name is required.")
 
+    for field_name, label, max_length in FIELD_LIMITS:
+        value = getattr(payload, field_name)
+        if value is not None and len(value) > max_length:
+            raise HTTPException(
+                status_code=400,
+                detail="{0} must be {1:,} characters or fewer.".format(
+                    label, max_length
+                ),
+            )
+
+    keywords_value = payload.keywords
+    if isinstance(keywords_value, str):
+        if len(keywords_value) > MAX_KEYWORDS_TEXT_LENGTH:
+            raise HTTPException(
+                status_code=400,
+                detail="Keywords must be {0:,} characters or fewer.".format(
+                    MAX_KEYWORDS_TEXT_LENGTH
+                ),
+            )
+        parsed_keywords = parse_keywords(keywords_value)
+    elif isinstance(keywords_value, list):
+        if len(keywords_value) > MAX_KEYWORDS:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide at most {0} keywords.".format(MAX_KEYWORDS),
+            )
+        parsed_keywords = parse_keywords(keywords_value)
+    else:
+        parsed_keywords = []
+    if len(parsed_keywords) > MAX_KEYWORDS:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide at most {0} keywords.".format(MAX_KEYWORDS),
+        )
+
     if payload.center_lat is None or payload.center_lng is None:
         raise HTTPException(
             status_code=400,
@@ -115,6 +168,11 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
     if payload.rings is not None and len(payload.rings) == 0:
         raise HTTPException(
             status_code=400, detail="At least one ring is required."
+        )
+    if payload.rings is not None and len(payload.rings) > MAX_RINGS:
+        raise HTTPException(
+            status_code=400,
+            detail="At most {0} rings are allowed.".format(MAX_RINGS),
         )
 
     raw_specs: List[RingSpec] = []
@@ -156,12 +214,20 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
                     status_code=400,
                     detail="Ring {0}: pin count cannot be negative.".format(index),
                 )
+            ring_name = (ring.name or "").strip()
+            if len(ring_name) > MAX_RING_NAME_LENGTH:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ring {0}: name must be {1} characters or fewer.".format(
+                        index, MAX_RING_NAME_LENGTH
+                    ),
+                )
             raw_specs.append(
                 RingSpec(
                     min_km=float(min_km),
                     max_km=float(max_km),
                     count=int(count),
-                    name=(ring.name or "").strip(),
+                    name=ring_name,
                 )
             )
 
@@ -193,6 +259,20 @@ def _validate_request(payload: GenerateRequest) -> List[RingSpec]:
 def _stream_bytes(data: bytes, chunk_size: int = 64 * 1024):
     for start in range(0, len(data), chunk_size):
         yield data[start : start + chunk_size]
+
+
+def _sample_points(
+    points: Sequence[Any], limit: int = PREVIEW_SAMPLE_LIMIT
+) -> List[Any]:
+    """Return up to ``limit`` evenly spaced points across the generated list."""
+
+    total = len(points)
+    if limit < 1 or total == 0:
+        return []
+    if total <= limit:
+        return list(points)
+    step = total / float(limit)
+    return [points[int(index * step)] for index in range(limit)]
 
 
 @app.middleware("http")
@@ -244,8 +324,84 @@ async def health():
     }
 
 
+@app.post("/api/preview")
+def preview(payload: GenerateRequest):
+    """Validate a configuration and return summary data plus sample pins.
+
+    Runs in FastAPI's threadpool (sync route) because generating 20,000
+    points is CPU work. The compact description placeholder keeps preview
+    memory small; coordinates, rings and keyword choices come from the same
+    engine used for the ZIP export.
+    """
+
+    specs = _validate_request(payload)
+    total_pins = sum(ring.count for ring in specs)
+    total_layers = int(math.ceil(total_pins / float(DEFAULT_CHUNK_SIZE)))
+    business_name = (payload.business_name or "").strip()
+    fallback_keyword = business_name or "Local Business"
+    keyword_list = parse_keywords(payload.keywords or "")
+    if not keyword_list:
+        keyword_list = [fallback_keyword]
+    keyword_counts = [
+        {"keyword": keyword, "count": count}
+        for keyword, count in allocate_keyword_counts(keyword_list, total_pins)
+        if count > 0
+    ]
+
+    rng = random.Random(payload.seed) if payload.seed is not None else None
+    points = build_citation_points(
+        center_lat=float(payload.center_lat),
+        center_lng=float(payload.center_lng),
+        rings=specs,
+        keywords=payload.keywords or "",
+        description="{keyword}",
+        business_name=business_name,
+        address=(payload.address or "").strip(),
+        phone=(payload.phone or "").strip(),
+        website=(payload.website or "").strip(),
+        gmb_url=(payload.gmb_url or "").strip(),
+        rng=rng,
+    )
+    sample = _sample_points(points)
+
+    return {
+        "total_pins": total_pins,
+        "total_layers": total_layers,
+        "chunk_size": DEFAULT_CHUNK_SIZE,
+        "sample_limit": PREVIEW_SAMPLE_LIMIT,
+        "sample_count": len(sample),
+        "center": {
+            "lat": float(payload.center_lat),
+            "lng": float(payload.center_lng),
+        },
+        "keywords": keyword_counts,
+        "rings": [
+            {
+                "index": index,
+                "name": ring.label(index),
+                "min_km": ring.min_km,
+                "max_km": ring.max_km,
+                "count": ring.count,
+            }
+            for index, ring in enumerate(specs, 1)
+        ],
+        "sample": [
+            {
+                "lat": round(point.lat, 7),
+                "lng": round(point.lng, 7),
+                "ring": point.ring_index,
+                "ring_name": point.ring_name,
+                "keyword": point.keyword,
+            }
+            for point in sample
+        ],
+    }
+
+
 @app.post("/api/generate")
-async def generate(payload: GenerateRequest):
+def generate(payload: GenerateRequest):
+    """Generate and stream the ZIP from a worker thread (CPU-bound work)."""
+
     specs = _validate_request(payload)
     total_pins = sum(ring.count for ring in specs)
     total_layers = int(math.ceil(total_pins / float(DEFAULT_CHUNK_SIZE)))

@@ -6,6 +6,7 @@ import math
 import random
 import re
 import zipfile
+from collections import Counter
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -16,6 +17,7 @@ from app.generator import (
     MAX_PINS,
     CitationPoint,
     RingSpec,
+    allocate_keyword_counts,
     build_citation_points,
     build_csv_layers,
     build_kml,
@@ -143,6 +145,47 @@ def test_keyword_rotation_and_description_spin():
         assert "{keyword}" not in point.description
         assert "Acme Plumbing" in point.description
         assert "555-0100" in point.description
+
+
+def test_keyword_distribution_is_balanced_and_shuffled():
+    rings = [RingSpec(0.0, 2.0, 10)]
+    keywords = "alpha, beta, gamma"
+    first = build_citation_points(
+        25.7826,
+        -80.1341,
+        rings=rings,
+        keywords=keywords,
+        business_name="Acme Plumbing",
+        rng=random.Random(5),
+    )
+    counts = Counter(point.keyword for point in first)
+    assert counts == {"alpha": 4, "beta": 3, "gamma": 3}
+    assert max(counts.values()) - min(counts.values()) <= 1
+    assert allocate_keyword_counts(["alpha", "beta", "gamma"], 10) == [
+        ("alpha", 4),
+        ("beta", 3),
+        ("gamma", 3),
+    ]
+    assert allocate_keyword_counts(["alpha", "beta", "gamma"], 2) == [
+        ("alpha", 1),
+        ("beta", 1),
+        ("gamma", 0),
+    ]
+
+    # The same seed produces the same assignment; the balanced sequence is
+    # shuffled rather than emitted in keyword order.
+    second = build_citation_points(
+        25.7826,
+        -80.1341,
+        rings=rings,
+        keywords=keywords,
+        business_name="Acme Plumbing",
+        rng=random.Random(5),
+    )
+    assert [point.keyword for point in second] == [point.keyword for point in first]
+    assert [point.keyword for point in first] != (
+        ["alpha"] * 4 + ["beta"] * 3 + ["gamma"] * 3
+    )
 
 
 def test_kml_folder_chunking_caps_at_2000():
@@ -297,6 +340,74 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert "google.com/maps/d" in guide
         assert "10 layers" in guide
         assert "2,000" in guide
+        assert "RING CONFIGURATION" in guide
+        assert "- Ring 1 (0-2 km): 2,500 pins" in guide
+        assert "- Ring 2 (2-5 km): 1,500 pins" in guide
+
+
+def test_zip_kml_and_csv_pins_agree():
+    center_lat, center_lng = 25.7826, -80.1341
+    buffer = generate_citation_zip(
+        business_name="Acme Plumbing",
+        address="123 Main Street, Miami, FL",
+        phone="555-0100",
+        website="https://example.com",
+        gmb_url="https://maps.google.com/?cid=123",
+        keywords="emergency plumber, drain cleaning",
+        description="Need {keyword}? Call {phone}.",
+        center_lat=center_lat,
+        center_lng=center_lng,
+        rings=[RingSpec(0.0, 1.5, 6), RingSpec(1.5, 4.0, 4)],
+        rng=random.Random(4),
+    )
+
+    with zipfile.ZipFile(buffer) as archive:
+        kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
+        rows = []
+        for name in sorted(
+            name for name in archive.namelist() if name.startswith("csv_layers/")
+        ):
+            rows.extend(
+                csv.DictReader(io.StringIO(archive.read(name).decode("utf-8")))
+            )
+
+    parsed_placemarks = placemarks(kml_text)
+    assert len(rows) == len(parsed_placemarks) == 10
+    for index, (row, placemark) in enumerate(zip(rows, parsed_placemarks), 1):
+        lng_text, lat_text, _ = placemark.find(
+            "kml:Point/kml:coordinates", KML_NS
+        ).text.split(",")
+        assert round(float(lat_text), 6) == round(float(row["latitude"]), 6)
+        assert round(float(lng_text), 6) == round(float(row["longitude"]), 6)
+        assert placemark.find("kml:name", KML_NS).text == "{0} #{1}".format(
+            row["keyword"], index
+        )
+        assert row["name"] == "Acme Plumbing | {0} #{1}".format(
+            row["keyword"], index
+        )
+        assert row["description"] == "Need {0}? Call 555-0100.".format(
+            row["keyword"]
+        )
+        balloon = placemark.find("kml:description", KML_NS).text
+        assert balloon.startswith(row["description"] + "\n\n")
+        assert "Keyword: {0}".format(row["keyword"]) in balloon
+        assert "Phone: 555-0100" in balloon
+        assert row["address"] == "123 Main Street, Miami, FL"
+        assert row["website"] == "https://example.com"
+        assert row["gmb_url"] == "https://maps.google.com/?cid=123"
+
+        ring_min = float(row["ring_inner_km"])
+        ring_max = float(row["ring_outer_km"])
+        distance = haversine_km(
+            center_lat,
+            center_lng,
+            float(row["latitude"]),
+            float(row["longitude"]),
+        )
+        assert ring_min - 1e-3 <= distance <= ring_max + 1e-3
+
+    counts = Counter(row["keyword"] for row in rows)
+    assert counts == {"emergency plumber": 5, "drain cleaning": 5}
 
 
 def test_zip_20k_has_ten_layers():
@@ -343,6 +454,10 @@ def test_index_page_renders_dashboard():
     assert "leaflet" in response.text.lower()
     assert "tailwindcss" in response.text.lower()
     assert "Generate ZIP" in response.text
+    assert "Preview pins" in response.text
+    assert "Live citation preview" in response.text
+    assert 'id="description-preview"' in response.text
+    assert 'id="preview-pins"' in response.text
 
 
 def test_health_endpoint():
@@ -386,6 +501,107 @@ def test_api_generate_returns_downloadable_zip():
         assert "csv_layers/layer_1.csv" in names
         kml_text = archive.read("MASTER_UPLOAD_THIS_FILE.kml").decode("utf-8")
         assert len(placemarks(kml_text)) == 250
+
+
+def test_api_preview_returns_summary_and_sample():
+    client = TestClient(app)
+    base_payload = {
+        "business_name": "Acme Plumbing",
+        "address": "123 Main Street, Miami, FL",
+        "phone": "555-0100",
+        "website": "https://example.com",
+        "gmb_url": "https://maps.google.com/?cid=123",
+        "keywords": "alpha, beta, gamma",
+        "description": "Need {keyword}? Call {phone}.",
+        "center_lat": 25.7826,
+        "center_lng": -80.1341,
+        "rings": [
+            {"min_km": 0, "max_km": 1.5, "count": 250},
+            {"min_km": 1.5, "max_km": 4, "count": 150},
+        ],
+    }
+    response = client.post("/api/preview", json=base_payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_pins"] == 400
+    assert data["total_layers"] == 1
+    assert data["chunk_size"] == 2000
+    assert data["sample_count"] == len(data["sample"]) == 300
+    assert data["center"] == {"lat": 25.7826, "lng": -80.1341}
+    assert data["rings"][0]["name"] == "Ring 1 (0-1.5 km)"
+    assert [ring["count"] for ring in data["rings"]] == [250, 150]
+    counts = {item["keyword"]: item["count"] for item in data["keywords"]}
+    assert counts == {"alpha": 134, "beta": 133, "gamma": 133}
+
+    for pin in data["sample"]:
+        assert set(pin) == {"lat", "lng", "ring", "ring_name", "keyword"}
+        assert pin["keyword"] in counts
+        ring = data["rings"][pin["ring"] - 1]
+        distance = haversine_km(
+            25.7826, -80.1341, pin["lat"], pin["lng"]
+        )
+        assert ring["min_km"] - 0.01 <= distance <= ring["max_km"] + 0.01
+        assert pin["ring_name"] == ring["name"]
+
+    seeded = dict(base_payload, seed=17)
+    first_seeded = client.post("/api/preview", json=seeded).json()
+    second_seeded = client.post("/api/preview", json=seeded).json()
+    assert first_seeded["sample"] == second_seeded["sample"]
+
+    small_payload = dict(
+        base_payload, rings=[{"min_km": 0, "max_km": 2, "count": 5}]
+    )
+    small = client.post("/api/preview", json=small_payload).json()
+    assert small["sample_count"] == len(small["sample"]) == 5
+
+    bad_payload = dict(
+        base_payload, rings=[{"min_km": 5, "max_km": 5, "count": 10}]
+    )
+    bad_response = client.post("/api/preview", json=bad_payload)
+    assert bad_response.status_code == 400
+    assert "inner radius" in bad_response.json()["detail"]
+
+
+def test_api_rejects_oversized_inputs():
+    client = TestClient(app)
+    base = {
+        "business_name": "Acme",
+        "center_lat": 25.7826,
+        "center_lng": -80.1341,
+        "rings": [{"min_km": 0, "max_km": 1, "count": 5}],
+    }
+
+    response = client.post("/api/generate", json=dict(base, description="x" * 2001))
+    assert response.status_code == 400
+    assert "Description must be 2,000 characters or fewer." in response.json()["detail"]
+
+    response = client.post(
+        "/api/generate", json=dict(base, business_name="x" * 121)
+    )
+    assert response.status_code == 400
+    assert "Business name must be 120 characters or fewer." in response.json()["detail"]
+
+    response = client.post(
+        "/api/generate", json=dict(base, keywords="a" * 2001)
+    )
+    assert response.status_code == 400
+    assert "Keywords must be 2,000 characters or fewer." in response.json()["detail"]
+
+    too_many_keywords = ", ".join("keyword {0}".format(i) for i in range(31))
+    response = client.post(
+        "/api/generate", json=dict(base, keywords=too_many_keywords)
+    )
+    assert response.status_code == 400
+    assert "at most 30 keywords" in response.json()["detail"]
+
+    too_many_rings = [
+        {"min_km": i, "max_km": i + 0.5, "count": 1} for i in range(21)
+    ]
+    response = client.post(
+        "/api/generate", json=dict(base, rings=too_many_rings)
+    )
+    assert response.status_code == 400
+    assert "At most 20 rings" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(
