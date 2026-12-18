@@ -1313,15 +1313,18 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         container.className = 'space-y-1 text-xs';
         const title = document.createElement('p');
         title.className = 'font-semibold text-slate-900';
-        title.textContent = pin.keyword || 'Citation pin';
-        const ring = document.createElement('p');
-        ring.className = 'text-slate-600';
-        ring.textContent = pin.ring_name || ('Ring ' + pin.ring);
+        const businessName = String(($('business_name') && $('business_name').value) || '').trim() || 'Local business';
+        const index = Number(pin.index || 0);
+        title.textContent = index > 0 ? (businessName + ' #' + index) : businessName;
+        const meta = document.createElement('p');
+        meta.className = 'text-slate-600';
+        const keyword = String(pin.keyword || '').trim();
+        meta.textContent = keyword ? (keyword + ' · ' + (pin.ring_name || ('Ring ' + pin.ring))) : (pin.ring_name || ('Ring ' + pin.ring));
         const coords = document.createElement('p');
         coords.className = 'font-mono text-[10px] text-cyan-700';
         coords.textContent = Number(pin.lat).toFixed(6) + ', ' + Number(pin.lng).toFixed(6);
         container.appendChild(title);
-        container.appendChild(ring);
+        container.appendChild(meta);
         container.appendChild(coords);
         return container;
       }

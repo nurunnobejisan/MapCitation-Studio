@@ -475,7 +475,7 @@ def build_citation_points(
     keyword_list = parse_keywords(keywords)
     clean_business_name = (business_name or "").strip() or "Local Business"
     if not keyword_list:
-        keyword_list = [clean_business_name]
+        keyword_list = ["Local business"]
 
     generator = rng if rng is not None else random.Random()
     total_points = sum(ring.count for ring in specs)
@@ -654,7 +654,6 @@ def _point_description(
     details: List[str] = []
     if keyword:
         details.append("Keyword: {0}".format(keyword))
-    details.append("Business: {0}".format(business_name))
     if address.strip():
         details.append("Address: {0}".format(address.strip()))
     if phone.strip():
@@ -825,8 +824,7 @@ def _render_kml(
             if compact_names:
                 placemark_name = "#{0}".format(point_index)
             else:
-                short_keyword = keyword[:KML_NAME_KEYWORD_LIMIT].strip() or "Pin"
-                placemark_name = "{0} #{1}".format(short_keyword, point_index)
+                placemark_name = "{0} #{1}".format(clean_business_name, point_index)
             ET.SubElement(placemark, tag("name")).text = _xml_safe(placemark_name)
 
             if description_iter is not None:
@@ -988,9 +986,7 @@ def build_csv_layers(
         for point in chunk:
             point_index = int(_field(point, "index", 0) or 0)
             keyword = str(_field(point, "keyword", "") or "")
-            name = "{0} | {1} #{2}".format(
-                clean_business_name or "Citation", keyword, point_index
-            )
+            name = "{0} #{1}".format(clean_business_name or "Citation", point_index)
             writer.writerow(
                 {
                     "name": name,

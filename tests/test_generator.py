@@ -238,12 +238,13 @@ def test_kml_placemark_descriptions_include_full_nap_when_they_fit():
     description = placemark.find("kml:description", KML_NS).text
     assert description.startswith("plumber citation")
     assert "Keyword: plumber" in description
-    assert "Business: Acme Plumbing" in description
     assert "Address: 123 Main Street, Miami, FL" in description
     assert "Phone: 555-0100" in description
     assert "Website: https://example.com" in description
     assert "Google Business Profile: https://maps.google.com/?cid=123" in description
     assert "Ring: Ring 1 (1.5 km)" in description
+    assert "Business:" not in description
+    assert description.count("Acme Plumbing") == 0
     assert root.find(".//kml:Style", KML_NS).get("id") == "layer_1_style"
     assert root.find(".//kml:Folder", KML_NS).get("id") == "layer_1"
 
@@ -411,12 +412,10 @@ def test_zip_kml_and_csv_pins_agree():
         ).text.split(",")
         assert round(float(lat_text), 6) == round(float(row["latitude"]), 6)
         assert round(float(lng_text), 6) == round(float(row["longitude"]), 6)
-        assert placemark.find("kml:name", KML_NS).text == "{0} #{1}".format(
-            row["keyword"], index
-        )
-        assert row["name"] == "Acme Plumbing | {0} #{1}".format(
-            row["keyword"], index
-        )
+        expected_name = "Acme Plumbing #{0}".format(index)
+        assert placemark.find("kml:name", KML_NS).text == expected_name
+        assert row["name"] == expected_name
+        assert row["name"].count("Acme Plumbing") == 1
         assert row["description"] == "Need {0}? Call 555-0100.".format(
             row["keyword"]
         )
@@ -583,7 +582,8 @@ def test_api_preview_returns_summary_and_sample():
     assert counts == {"alpha": 134, "beta": 133, "gamma": 133}
 
     for pin in data["sample"]:
-        assert set(pin) == {"lat", "lng", "ring", "ring_name", "keyword"}
+        assert set(pin) == {"lat", "lng", "ring", "ring_name", "keyword", "index"}
+        assert isinstance(pin["index"], int) and pin["index"] > 0
         assert pin["keyword"] in counts
         ring = data["rings"][pin["ring"] - 1]
         distance = haversine_km(

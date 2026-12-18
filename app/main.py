@@ -578,6 +578,7 @@ def preview(payload: GenerateRequest):
                 "ring": point.ring_index,
                 "ring_name": point.ring_name,
                 "keyword": point.keyword,
+                "index": point.index,
             }
             for point in sample
         ],
