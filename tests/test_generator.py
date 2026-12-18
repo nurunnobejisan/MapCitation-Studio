@@ -344,8 +344,8 @@ def test_zip_contains_kml_csv_layers_and_guide():
         assert len(rows) == 2000
         assert rows[0]["latitude"]
         assert rows[0]["longitude"]
-        assert rows[0]["address"] == "123 Main Street, Miami, FL"
-        assert list(rows[0].keys()) == ["name", "description", "latitude", "longitude", "address"]
+        assert list(rows[0].keys()) == ["name", "description", "latitude", "longitude"]
+        assert "address" not in rows[0]
 
         layer_2_rows = list(
             csv.DictReader(
@@ -358,9 +358,9 @@ def test_zip_contains_kml_csv_layers_and_guide():
             )
         )
         assert len(layer_2_rows) == 500
-        assert list(layer_2_rows[0].keys()) == ["name", "description", "latitude", "longitude", "address"]
+        assert list(layer_2_rows[0].keys()) == ["name", "description", "latitude", "longitude"]
         assert len(layer_3_rows) == 1500
-        assert list(layer_3_rows[0].keys()) == ["name", "description", "latitude", "longitude", "address"]
+        assert list(layer_3_rows[0].keys()) == ["name", "description", "latitude", "longitude"]
 
         guide = archive.read("HOW_TO_UPLOAD.txt").decode("utf-8")
         assert "google.com/maps/d" in guide
@@ -419,9 +419,8 @@ def test_zip_kml_and_csv_pins_agree():
             "Need emergency plumber? Call 555-0100.",
             "Need drain cleaning? Call 555-0100.",
         )
-        assert row["address"] == "123 Main Street, Miami, FL"
-        assert set(row.keys()) == {"name", "description", "latitude", "longitude", "address"}
-        for col in ["phone","website","gmb_url","keyword","ring","ring_inner_km","ring_outer_km","layer","center_lat","center_lng"]:
+        assert set(row.keys()) == {"name", "description", "latitude", "longitude"}
+        for col in ["address","phone","website","gmb_url","keyword","ring","ring_inner_km","ring_outer_km","layer","center_lat","center_lng"]:
             assert col not in row
         balloon = placemark.find("kml:description", KML_NS).text
         assert balloon == "Acme Plumbing"
@@ -889,7 +888,7 @@ def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
             assert round(float(row["latitude"]), 6) == round(lat, 6)
             assert round(float(row["longitude"]), 6) == round(lng, 6)
             assert row["name"] == "Indy Plumbing"
-            assert list(row.keys()) == ["name", "description", "latitude", "longitude", "address"]
+            assert list(row.keys()) == ["name", "description", "latitude", "longitude"]
             for col in ["phone","website","gmb_url","keyword","ring","ring_inner_km","ring_outer_km","layer","center_lat","center_lng"]:
                 assert col not in row
 

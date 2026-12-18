@@ -75,14 +75,13 @@ LAYER_STYLES: Tuple[Tuple[str, str], ...] = (
     ("red-square.png", "ff2020c0"),
 )
 
-# User-facing CSV export columns. Keep only import/display fields for My Maps.
+# User-facing CSV export columns. Keep only import/locate fields for My Maps.
 # Internal generation/validation still uses full point metadata.
 CSV_COLUMNS: Tuple[str, ...] = (
     "name",
     "description",
     "latitude",
     "longitude",
-    "address",
 )
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
@@ -974,7 +973,6 @@ def build_csv_layers(
                     "longitude": "{0:.7f}".format(
                         float(_field(point, "lng", 0.0) or 0.0)
                     ),
-                    "address": address,
                 }
             )
         result["csv_layers/layer_{0}.csv".format(layer_index)] = buffer.getvalue()
