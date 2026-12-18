@@ -236,15 +236,16 @@ def test_kml_placemark_descriptions_include_full_nap_when_they_fit():
     root = ET.fromstring(kml)
     placemark = root.find(".//kml:Placemark", KML_NS)
     description = placemark.find("kml:description", KML_NS).text
-    assert description.startswith("plumber citation")
-    assert "Keyword: plumber" in description
-    assert "Address: 123 Main Street, Miami, FL" in description
-    assert "Phone: 555-0100" in description
-    assert "Website: https://example.com" in description
-    assert "Google Business Profile: https://maps.google.com/?cid=123" in description
-    assert "Ring: Ring 1 (1.5 km)" in description
-    assert "Business:" not in description
-    assert description.count("Acme Plumbing") == 0
+    # Pin popup is intentionally clean: business name only, no metadata table.
+    assert description == "Acme Plumbing"
+    assert "Keyword:" not in description
+    assert "Address:" not in description
+    assert "Phone:" not in description
+    assert "Website:" not in description
+    assert "Google Business Profile:" not in description
+    assert "Ring:" not in description
+    assert "center_lat" not in description
+    assert "center_lng" not in description
     assert root.find(".//kml:Style", KML_NS).get("id") == "layer_1_style"
     assert root.find(".//kml:Folder", KML_NS).get("id") == "layer_1"
 
@@ -280,10 +281,9 @@ def test_kml_20k_verbose_pins_stay_under_google_5mb_limit():
     assert len(placemarks(kml)) == MAX_PINS
     assert len(folders(kml)) == 10
     first = ET.fromstring(kml).find(".//kml:Placemark", KML_NS)
-    trimmed = first.find("kml:description", KML_NS).text
-    assert trimmed.startswith("Need plumber?")
-    assert trimmed.endswith("...")
-    assert len(trimmed) < len(long_description)
+    popup = first.find("kml:description", KML_NS).text
+    # KML popup stays clean/minimal even for large exports.
+    assert popup == "Acme Plumbing"
 
     # The CSV backup keeps the complete, untrimmed description.
     csv_layers = build_csv_layers(points, business_name="Acme Plumbing")
@@ -420,9 +420,10 @@ def test_zip_kml_and_csv_pins_agree():
             row["keyword"]
         )
         balloon = placemark.find("kml:description", KML_NS).text
-        assert balloon.startswith(row["description"] + "\n\n")
-        assert "Keyword: {0}".format(row["keyword"]) in balloon
-        assert "Phone: 555-0100" in balloon
+        assert balloon == "Acme Plumbing"
+        assert "Keyword:" not in balloon
+        assert "Phone:" not in balloon
+        assert "ring_inner_km" not in balloon
         assert row["address"] == "123 Main Street, Miami, FL"
         assert row["website"] == "https://example.com"
         assert row["gmb_url"] == "https://maps.google.com/?cid=123"
@@ -890,10 +891,11 @@ def test_indianapolis_url_center_flows_to_kml_csv_guide_and_layers():
             )
             assert abs(distance - max_km) < 1e-3
             balloon = placemark.find("kml:description", KML_NS).text
-            assert "39.769659" in balloon
-            assert "-86.158610" in balloon
+            assert balloon == "Indy Plumbing"
+            assert "39.769659" not in balloon
             assert "25.782600" not in balloon
             assert "Miami" not in balloon
+            assert "ring_inner_km" not in balloon
 
             assert round(float(row["latitude"]), 6) == round(lat, 6)
             assert round(float(row["longitude"]), 6) == round(lng, 6)
@@ -1047,8 +1049,7 @@ def test_unknown_placeholder_is_not_silently_substituted():
         csv_text = archive.read("csv_layers/layer_1.csv").decode("utf-8")
     for placemark in placemarks(kml_text):
         description = placemark.find("kml:description", KML_NS).text
-        assert description.startswith("Test {s} ")
-        assert "Test s " not in description
+        assert description == "Acme"
     rows = list(csv.DictReader(io.StringIO(csv_text)))
     assert all(row["description"].startswith("Test {s} ") for row in rows)
 

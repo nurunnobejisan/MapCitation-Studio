@@ -646,27 +646,14 @@ def _point_description(
     website: str,
     gmb_url: str,
 ) -> str:
-    """Full pin balloon text: spun description first, then NAP details."""
+    """KML pin popup text.
 
-    keyword = str(_field(point, "keyword", "") or "").strip()
-    ring_name = str(_field(point, "ring_name", "") or "").strip()
-    spun = _clean_description(_field(point, "description", "")).strip()
-    details: List[str] = []
-    if keyword:
-        details.append("Keyword: {0}".format(keyword))
-    if address.strip():
-        details.append("Address: {0}".format(address.strip()))
-    if phone.strip():
-        details.append("Phone: {0}".format(phone.strip()))
-    if website.strip():
-        details.append("Website: {0}".format(website.strip()))
-    if gmb_url.strip():
-        details.append("Google Business Profile: {0}".format(gmb_url.strip()))
-    if ring_name:
-        details.append("Ring: {0}".format(ring_name))
-    if spun:
-        return spun + "\n\n" + "\n".join(details)
-    return "\n".join(details)
+    Keep the popup clean: show only the business name once. Technical
+    metadata stays in CSV backup files and internal generation/validation.
+    """
+
+    return (business_name or "").strip() or "Local business"
+
 
 
 def _folder_label(
