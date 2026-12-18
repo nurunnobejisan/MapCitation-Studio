@@ -138,7 +138,7 @@
       geo: { '@type': 'GeoCoordinates', latitude: Number(opts.center_lat), longitude: Number(opts.center_lng) }
     };
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + name + ' - Delivery Guide</title>' +
-      '<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:900px;margin:32px auto;padding:0 16px;line-height:1.55;color:#0f172a}code,pre{background:#f1f5f9;border-radius:8px}pre{padding:14px;overflow:auto} .box{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:16px 0}</style></head><body>' +
+      '<style>body{font-family:"Geist Sans",system-ui,-apple-system,sans-serif;max-width:900px;margin:32px auto;padding:0 16px;line-height:1.55;color:#101828}code,pre{background:#f5f6f8;border-radius:8px}pre{padding:14px;overflow:auto} .box{border:1px solid #e4e7ec;border-radius:12px;padding:16px;margin:16px 0}</style></head><body>' +
       '<h1>' + name + ' — Citation Delivery Guide</h1>' +
       '<div class="box"><p><strong>Center:</strong> ' + lat + ', ' + lng + '<br><strong>Total pins:</strong> ' + total + '</p></div>' +
       '<h2>Google My Maps checklist</h2><ol><li>Open Google My Maps and create a new map.</li><li>Import <code>citations-map.kml</code> or <code>citations-map.kmz</code>.</li><li>Confirm layers/pins and set visibility to Public on the web.</li><li>Share/embed the map URL.</li></ol>' +

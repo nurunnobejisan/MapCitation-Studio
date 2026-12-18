@@ -500,7 +500,7 @@ def test_health_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
-    assert data["version"] == "1.2.0"
+    assert data["version"] == "1.3.0"
 
 
 def test_api_generate_returns_downloadable_zip():

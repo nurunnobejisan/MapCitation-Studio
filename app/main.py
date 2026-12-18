@@ -36,7 +36,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 MAX_RINGS = 20
 MAX_RING_NAME_LENGTH = 80
 MAX_KEYWORDS = 30
