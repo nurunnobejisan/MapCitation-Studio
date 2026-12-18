@@ -1,0 +1,165 @@
+/* MapCitation Studio - dashboard motion system (GPU-only: transform/opacity) */
+:root {
+  --mc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mc-ease-spring: cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.tabular-nums,
+[data-animate-number] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Staggered entrance */
+.entrance-ready [data-entrance] {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.entrance-ready [data-entrance].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 520ms var(--mc-ease-out), transform 520ms var(--mc-ease-out);
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+/* Map skeleton shimmer while tiles load */
+.map-shell {
+  position: relative;
+}
+.map-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.85rem;
+  background: linear-gradient(110deg, rgba(226,232,240,0.9) 8%, rgba(248,250,252,0.95) 18%, rgba(226,232,240,0.9) 33%);
+  background-size: 200% 100%;
+  animation: mc-shimmer 1.4s linear infinite;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 220ms ease;
+}
+.map-shell.is-loading::before { opacity: 1; }
+html[data-theme="dark"] .map-shell::before {
+  background: linear-gradient(110deg, rgba(30,41,59,0.95) 8%, rgba(51,65,85,0.95) 18%, rgba(30,41,59,0.95) 33%);
+  background-size: 200% 100%;
+}
+@keyframes mc-shimmer { to { background-position-x: -200%; } }
+
+/* Primary CTA periodic sweep + tactile press */
+#generate-btn {
+  position: relative;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition: transform 180ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+#generate-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(14,165,233,0.25);
+}
+#generate-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#generate-btn .btn-sweep {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -30%;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: skewX(-20deg) translateX(-220%);
+  animation: mc-btn-sweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#generate-btn:hover .btn-sweep,
+#generate-btn:disabled .btn-sweep { animation: none; opacity: 0; }
+@keyframes mc-btn-sweep {
+  0%, 72% { transform: skewX(-20deg) translateX(-220%); opacity: 0; }
+  78% { opacity: 1; }
+  100% { transform: skewX(-20deg) translateX(520%); opacity: 0; }
+}
+
+/* Input focus glow */
+.field {
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 180ms ease, color 180ms ease;
+}
+.field:focus-visible {
+  box-shadow: 0 0 0 3px var(--mc-accent-soft), 0 0 0 1px var(--mc-accent);
+}
+
+/* Collapsible drawer */
+.drawer-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.drawer-chevron {
+  transition: transform 240ms var(--mc-ease-out);
+}
+.drawer-toggle[aria-expanded="true"] .drawer-chevron {
+  transform: rotate(180deg);
+}
+.drawer-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--mc-ease-out), opacity 220ms ease;
+  opacity: 0;
+}
+.drawer-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.drawer-panel > .drawer-inner { overflow: hidden; }
+
+/* Toasts */
+#toast-region {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.mc-toast {
+  pointer-events: auto;
+  min-width: 260px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--mc-border);
+  background: color-mix(in srgb, var(--mc-surface) 92%, white 8%);
+  box-shadow: var(--mc-shadow-md);
+  color: var(--mc-text);
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 260ms ease, transform 260ms var(--mc-ease-out);
+}
+.mc-toast.show { opacity: 1; transform: translateX(0); }
+.mc-toast.hide { opacity: 0; transform: translateX(20px); }
+.mc-toast-title { font-size: 12px; font-weight: 700; }
+.mc-toast-body { margin-top: 2px; font-size: 11px; color: var(--mc-text-muted); line-height: 1.45; }
+
+/* Progress bar active state */
+#generate-progress-track.is-active #generate-progress-bar {
+  box-shadow: 0 0 0 1px rgba(14,165,233,0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance-ready [data-entrance],
+  .entrance-ready [data-entrance].is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .map-shell::before,
+  #generate-btn .btn-sweep,
+  .mc-toast {
+    animation: none !important;
+    transition: none !important;
+  }
+  #generate-btn, #generate-btn:hover, #generate-btn:active { transform: none !important; }
+  .drawer-panel, .drawer-chevron { transition: none !important; }
+}

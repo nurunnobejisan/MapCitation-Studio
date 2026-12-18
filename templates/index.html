@@ -24,6 +24,7 @@
   </script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/static/animations.css">
   <style>
 :root {
   color-scheme: light;
@@ -402,6 +403,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
   <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
   <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
   <div class="bg-orb bg-orb-c" aria-hidden="true"></div>
+  <div id="toast-region" aria-live="polite" aria-atomic="false"></div>
   <noscript>
     <div style="margin: 1rem auto; max-width: 56rem; padding: 0 1rem;">
       <div style="border: 1px solid rgba(217, 119, 6, 0.3); border-radius: 0.75rem; background: rgba(251, 191, 36, 0.1); padding: 1rem; color: #92400e; font-size: 0.875rem; line-height: 1.6;">
@@ -409,7 +411,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       </div>
     </div>
   </noscript>
-  <header class="border-b border-slate-200 bg-slate-100 backdrop-blur-xl">
+  <header class="border-b border-slate-200 bg-slate-100 backdrop-blur-xl" data-entrance style="--enter-delay:0ms">
     <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
       <div class="flex items-center gap-3">
         <div class="grid h-11 w-11 flex-none place-items-center rounded-2xl border border-cyan-200 bg-cyan-50 shadow-sm">
@@ -443,7 +445,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
   <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     <div class="grid gap-6 lg:grid-cols-12">
-      <section class="lg:col-span-7">
+      <section class="lg:col-span-7" data-entrance style="--enter-delay:80ms">
         <form id="citation-form" class="space-y-5" novalidate>
           <div class="card panel reveal rounded-2xl p-5 shadow-md shadow-sm sm:p-6">
             <div class="mb-5 flex items-start justify-between gap-3">
@@ -594,12 +596,12 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600">Ready to build</p>
                 <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-slate-900">8,000</span>
+                  <span id="total-pins" class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums" data-animate-number>8,000</span>
                   <span class="text-sm text-slate-600">pins</span>
                   <span class="text-slate-600">/</span>
-                  <span id="total-layers" class="text-sm font-semibold text-cyan-700">4 layers</span>
+                  <span id="total-layers" class="text-sm font-semibold text-cyan-700 tabular-nums" data-animate-number>4 layers</span>
                   <span class="text-slate-600">/</span>
-                  <span id="ring-count" class="text-sm text-slate-600">4 rings</span>
+                  <span id="ring-count" class="text-sm text-slate-600 tabular-nums" data-animate-number>4 rings</span>
                 </div>
                 <div class="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-100">
                   <div id="total-progress" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-violet-500 to-violet-500 transition-all duration-300" style="width: 40%"></div>
@@ -607,7 +609,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                 <p id="summary-warning" class="mt-2 text-[11px] text-slate-600" aria-live="polite">Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.</p>
               </div>
               <button id="generate-btn" type="submit"
-                      class="btn btn-primary group flex w-full flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold sm:w-auto">
+                      class="btn btn-primary group relative flex w-full flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold sm:w-auto">
+                <span class="btn-sweep" aria-hidden="true"></span>
                 <svg id="btn-icon" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -628,11 +631,30 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               <span>Layers: max 10</span>
               <span>ZIP: KML + CSV + guide</span>
             </div>
+
+            <div class="mt-4 border-t border-slate-200 pt-4">
+              <button id="exports-drawer-toggle" type="button" class="drawer-toggle text-left" aria-expanded="false" aria-controls="exports-drawer">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Optional exports &amp; package details</p>
+                  <p class="mt-0.5 text-[11px] text-slate-600">What’s included in the generated download.</p>
+                </div>
+                <svg class="drawer-chevron h-4 w-4 flex-none text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div id="exports-drawer" class="drawer-panel">
+                <div class="drawer-inner">
+                  <div class="mt-3 space-y-2 text-[11px] text-slate-600">
+                    <div class="flex items-start gap-2"><span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500"></span><span><span class="font-semibold text-slate-800">MASTER_UPLOAD_THIS_FILE.kml</span> — Google My Maps import (all rings/layers).</span></div>
+                    <div class="flex items-start gap-2"><span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-cyan-500"></span><span><span class="font-semibold text-slate-800">CSV layer files</span> — backup/import-ready coordinates per layer.</span></div>
+                    <div class="flex items-start gap-2"><span class="mt-0.5 h-1.5 w-1.5 rounded-full bg-violet-500"></span><span><span class="font-semibold text-slate-800">HOW_TO_UPLOAD.txt</span> — upload steps and ring summary.</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </form>
       </section>
 
-      <aside class="lg:col-span-5">
+      <aside class="lg:col-span-5" data-entrance style="--enter-delay:160ms">
         <div class="sticky top-6 space-y-4">
           <div class="card panel reveal overflow-hidden rounded-2xl shadow-md shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
@@ -655,7 +677,9 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               </div>
             </div>
             <div class="relative p-2">
-              <div id="map" role="application" tabindex="0" aria-roledescription="Map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
+              <div class="map-shell is-loading" id="map-shell">
+                <div id="map" role="application" tabindex="0" aria-roledescription="Map" aria-label="Map showing the center marker, concentric rings and optional sampled pins"></div>
+              </div>
               <div id="map-hint" class="pointer-events-none absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[10px] font-medium leading-relaxed text-slate-700 shadow-sm backdrop-blur" aria-live="polite">
                 No center selected — paste a My Maps link, enter coordinates, or click the map
               </div>
@@ -723,26 +747,72 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       const NEUTRAL_MAP_VIEW = { lat: 20, lng: 0, zoom: 2 };
       const PLACEHOLDER_DEFAULT_URL = 'Paste a Google My Maps link (its ll=lat,lng value sets the center; map IDs are ignored), a Google Maps URL, or coordinates such as 39.769659, -86.15861.';
       const RING_COLORS = ['#0284c7', '#7c3aed', '#db2777', '#d97706', '#059669', '#e11d48', '#2563eb', '#9333ea', '#ea580c', '#16a34a'];
-      function presetRadii(count) {
-        const out = [];
-        for (let i = 0; i < count; i += 1) {
-          const min = i === 0 ? 0 : defaultRadiusForIndex(i - 1);
-          const max = defaultRadiusForIndex(i);
-          out.push([min, max]);
-        }
-        return out;
-      }
-      const PRESET_RADII = {
-        4: presetRadii(4),
-        5: presetRadii(5),
-        10: presetRadii(10)
-      };
+      const PRESET_RADII = { 4: null, 5: null, 10: null };
       const PLACEHOLDER_RE = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
       const PREVIEW_SUMMARY_CLASS = 'mb-2 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[10px] leading-relaxed text-cyan-800';
       const PREVIEW_ERROR_CLASS = 'mb-2 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-2 text-[10px] leading-relaxed text-rose-800';
 
       const $ = (id) => document.getElementById(id);
       const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function initEntrance() {
+        document.body.classList.add('entrance-ready');
+        const items = Array.from(document.querySelectorAll('[data-entrance]'));
+        if (prefersReducedMotion()) {
+          items.forEach(function (el) { el.classList.add('is-visible'); });
+          return;
+        }
+        requestAnimationFrame(function () {
+          items.forEach(function (el) { el.classList.add('is-visible'); });
+        });
+      }
+
+      function animateNumber(el, start, end, duration, formatter) {
+        if (!el) return;
+        const from = Number(start) || 0;
+        const to = Number(end) || 0;
+        const format = formatter || function (v) { return String(Math.round(v)); };
+        if (prefersReducedMotion() || duration <= 0 || from === to) {
+          el.textContent = format(to);
+          return;
+        }
+        const t0 = performance.now();
+        function tick(now) {
+          const p = Math.min(1, (now - t0) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = format(from + (to - from) * eased);
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function showToast(title, body) {
+        const region = $('toast-region');
+        if (!region) return;
+        const toast = document.createElement('div');
+        toast.className = 'mc-toast';
+        toast.innerHTML = '<p class="mc-toast-title"></p><p class="mc-toast-body"></p>';
+        toast.querySelector('.mc-toast-title').textContent = title;
+        toast.querySelector('.mc-toast-body').textContent = body || '';
+        region.appendChild(toast);
+        requestAnimationFrame(function () { toast.classList.add('show'); });
+        setTimeout(function () {
+          toast.classList.remove('show');
+          toast.classList.add('hide');
+          setTimeout(function () { toast.remove(); }, 280);
+        }, 3200);
+      }
+
+      function initDrawer() {
+        const toggle = $('exports-drawer-toggle');
+        const panel = $('exports-drawer');
+        if (!toggle || !panel) return;
+        toggle.addEventListener('click', function () {
+          const open = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', String(!open));
+          panel.classList.toggle('is-open', !open);
+        });
+      }
       const fmt = (value) => Number(value || 0).toLocaleString('en-US');
       const layerLabel = (count) => fmt(count) + (Number(count) === 1 ? ' layer' : ' layers');
       const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -756,7 +826,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       let centerTimer = null;
       let centerSource = null;
       let hasMapCenter = false;
-      let rings = makePresetRings(8000, 4);
+      let rings = [];
       let previewLayer = null;
       let previewActive = false;
       let previewBusy = false;
@@ -864,6 +934,20 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         if (index < DEFAULT_RADII.length) return DEFAULT_RADII[index];
         return DEFAULT_RADII[DEFAULT_RADII.length - 1] + (index - (DEFAULT_RADII.length - 1));
       }
+
+      function presetRadii(count) {
+        const out = [];
+        for (let i = 0; i < count; i += 1) {
+          const min = i === 0 ? 0 : defaultRadiusForIndex(i - 1);
+          const max = defaultRadiusForIndex(i);
+          out.push([min, max]);
+        }
+        return out;
+      }
+      PRESET_RADII[4] = presetRadii(4);
+      PRESET_RADII[5] = presetRadii(5);
+      PRESET_RADII[10] = presetRadii(10);
+      rings = makePresetRings(8000, 4);
 
       function normalizeRingsForCount(targetCount) {
         const count = clampInt(targetCount, 1, MAX_EDITOR_RINGS, rings.length || 1);
@@ -1115,10 +1199,15 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         }
         map = L.map('map', { zoomControl: true, attributionControl: true })
           .setView([NEUTRAL_MAP_VIEW.lat, NEUTRAL_MAP_VIEW.lng], NEUTRAL_MAP_VIEW.zoom);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
           maxZoom: 19
         }).addTo(map);
+        const mapShell = $('map-shell');
+        if (mapShell) {
+          tileLayer.on('loading', function () { mapShell.classList.add('is-loading'); });
+          tileLayer.on('load', function () { mapShell.classList.remove('is-loading'); });
+        }
         map.on('click', function (event) {
           setCenter(event.latlng.lat, event.latlng.lng, { pan: false, source: 'map' });
         });
@@ -1182,7 +1271,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           } else if (opts.fit) {
             fitRings();
           } else if (opts.pan !== false) {
-            map.panTo([safeLat, safeLng], { animate: true });
+            if (prefersReducedMotion()) {
+              map.panTo([safeLat, safeLng], { animate: false });
+            } else {
+              map.flyTo([safeLat, safeLng], Math.max(map.getZoom(), 11), { animate: true, duration: 1.1 });
+            }
           }
         }
         drawCircles();
@@ -1300,7 +1393,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         const probe = L.circle([center.lat, center.lng], { radius: maxKm * 1000, interactive: false }).addTo(map);
         const bounds = probe.getBounds();
         map.removeLayer(probe);
-        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14, animate: !prefersReducedMotion(), duration: prefersReducedMotion() ? 0 : 1.1 });
       }
 
       function updatePreviewButton() {
@@ -1511,23 +1604,44 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         }).join('');
       }
 
+      let _lastSummary = { total: null, layers: null, rings: null };
       function updateSummary() {
         const total = totalPinCount();
         const layers = totalLayerCount();
         const pinsEl = $('total-pins');
         const layersEl = $('total-layers');
         const ringsEl = $('ring-count');
-        const newPins = fmt(total);
-        const newLayers = layerLabel(layers);
-        const newRings = rings.length + (rings.length === 1 ? ' ring' : ' rings');
-        [[pinsEl,newPins],[layersEl,newLayers],[ringsEl,newRings]].forEach(function(pair){
-          const el = pair[0], val = pair[1];
-          if (!el) return;
-          if (el.textContent !== val) {
-            el.textContent = val;
-            if (!prefersReducedMotion()) { el.classList.remove('stat-pop'); void el.offsetWidth; el.classList.add('stat-pop'); }
+        if (pinsEl) {
+          const from = _lastSummary.total == null ? 0 : _lastSummary.total;
+          if (_lastSummary.total !== total) {
+            animateNumber(pinsEl, from, total, 520, function (v) { return fmt(Math.round(v)); });
+          } else {
+            pinsEl.textContent = fmt(total);
           }
-        });
+        }
+        if (layersEl) {
+          const from = _lastSummary.layers == null ? 0 : _lastSummary.layers;
+          if (_lastSummary.layers !== layers) {
+            animateNumber(layersEl, from, layers, 420, function (v) {
+              const n = Math.round(v);
+              return n + ' ' + (n === 1 ? 'layer' : 'layers');
+            });
+          } else {
+            layersEl.textContent = layerLabel(layers);
+          }
+        }
+        if (ringsEl) {
+          const from = _lastSummary.rings == null ? 0 : _lastSummary.rings;
+          if (_lastSummary.rings !== rings.length) {
+            animateNumber(ringsEl, from, rings.length, 420, function (v) {
+              const n = Math.round(v);
+              return n + (n === 1 ? ' ring' : ' rings');
+            });
+          } else {
+            ringsEl.textContent = rings.length + (rings.length === 1 ? ' ring' : ' rings');
+          }
+        }
+        _lastSummary = { total: total, layers: layers, rings: rings.length };
         $('total-progress').style.width = Math.min(100, (total / MAX_PINS) * 100) + '%';
 
         const requested = clampInt($('total-pins-input') ? $('total-pins-input').value : total, 0, 999999, total);
@@ -1607,6 +1721,11 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         $('btn-label').textContent = loading ? 'Generating...' : 'Generate ZIP';
         $('btn-spinner').classList.toggle('hidden', !loading);
         $('btn-icon').classList.toggle('hidden', loading);
+        const progress = $('generate-progress');
+        if (progress) {
+          progress.classList.toggle('hidden', !loading);
+          progress.setAttribute('aria-hidden', String(!loading));
+        }
       }
 
       function isGoogleMyMapsUrl(value) {
@@ -1940,6 +2059,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               '</div>' +
             '</div>'
           );
+          showToast('ZIP downloaded', filename + ' (' + formatBytes(blob.size) + ') is ready.');
         } catch (error) {
           showStatus('error', '<strong>Generation failed.</strong> ' + escapeHtml(error && error.message ? error.message : 'Unknown error'));
         } finally {
@@ -2067,8 +2187,10 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
       function init() {
         initTheme();
+        initEntrance();
         initReveal();
         initMap();
+        initDrawer();
         syncRingControls();
         renderRings();
         updateSummary();
