@@ -808,10 +808,8 @@ def _render_kml(
             point_lng = float(_field(point, "lng", 0.0) or 0.0)
 
             placemark = ET.SubElement(folder, tag("Placemark"))
-            if compact_names:
-                placemark_name = "#{0}".format(point_index)
-            else:
-                placemark_name = "{0} #{1}".format(clean_business_name, point_index)
+            # User-visible name: business name once, no serial numbers.
+            placemark_name = clean_business_name
             ET.SubElement(placemark, tag("name")).text = _xml_safe(placemark_name)
 
             if description_iter is not None:
@@ -973,7 +971,7 @@ def build_csv_layers(
         for point in chunk:
             point_index = int(_field(point, "index", 0) or 0)
             keyword = str(_field(point, "keyword", "") or "")
-            name = "{0} #{1}".format(clean_business_name or "Citation", point_index)
+            name = clean_business_name or "Citation"
             writer.writerow(
                 {
                     "name": name,

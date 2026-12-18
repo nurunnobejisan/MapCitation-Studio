@@ -412,9 +412,10 @@ def test_zip_kml_and_csv_pins_agree():
         ).text.split(",")
         assert round(float(lat_text), 6) == round(float(row["latitude"]), 6)
         assert round(float(lng_text), 6) == round(float(row["longitude"]), 6)
-        expected_name = "Acme Plumbing #{0}".format(index)
+        expected_name = "Acme Plumbing"
         assert placemark.find("kml:name", KML_NS).text == expected_name
         assert row["name"] == expected_name
+        assert "#" not in row["name"]
         assert row["name"].count("Acme Plumbing") == 1
         assert row["description"] == "Need {0}? Call 555-0100.".format(
             row["keyword"]
