@@ -543,6 +543,20 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               </div>
             </div>
 
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="label" for="ring-count-input">Number of rings</label>
+                <input id="ring-count-input" type="number" class="field" min="1" max="10" step="1" value="4" inputmode="numeric">
+                <p class="mt-1.5 text-[11px] text-slate-600">1–10 rings. Each ring becomes its own layer (max 2,000 pins per ring).</p>
+              </div>
+              <div>
+                <label class="label" for="total-pins-input">Total pins</label>
+                <input id="total-pins-input" type="number" class="field" min="0" max="20000" step="1" value="15000" inputmode="numeric">
+                <p class="mt-1.5 text-[11px] text-slate-600">Pins are distributed evenly across rings. Max 20,000 total.</p>
+              </div>
+            </div>
+            <p id="ring-capacity-message" class="mt-3 text-[11px] text-slate-600" aria-live="polite"></p>
+
             <div id="rings" class="ring-scroll mt-4 space-y-2.5 pr-1"></div>
 
             <button id="add-ring" type="button"
@@ -782,6 +796,98 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           const count = Math.floor(Number(ring.count));
           return sum + (Number.isFinite(count) && count > 0 ? count : 0);
         }, 0);
+      }
+
+      function clampInt(value, min, max, fallback) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, Math.floor(n)));
+      }
+
+      function distributePins(total, count) {
+        const safeTotal = Math.max(0, Math.floor(Number(total) || 0));
+        const safeCount = Math.max(0, Math.floor(Number(count) || 0));
+        if (safeCount === 0) return [];
+        const base = Math.floor(safeTotal / safeCount);
+        const remainder = safeTotal % safeCount;
+        return Array.from({ length: safeCount }, function (_, index) {
+          return base + (index < remainder ? 1 : 0);
+        });
+      }
+
+      function minRingsForPins(total) {
+        const safeTotal = Math.max(0, Math.floor(Number(total) || 0));
+        return Math.max(1, Math.ceil(safeTotal / CHUNK_SIZE));
+      }
+
+      function defaultRadiusForIndex(index) {
+        if (index < 0) return 1;
+        if (index === 0) return 1.5;
+        if (index === 1) return 4;
+        if (index === 2) return 8;
+        if (index === 3) return 15;
+        if (index === 4) return 18;
+        return (index + 1) * 3;
+      }
+
+      function normalizeRingsForCount(targetCount) {
+        const count = clampInt(targetCount, 1, MAX_EDITOR_RINGS, rings.length || 1);
+        const next = rings.slice(0, count).map(function (ring, index) {
+          const max = Number(ring.max);
+          const min = Number(ring.min);
+          const safeMax = Number.isFinite(max) && max > 0 ? max : defaultRadiusForIndex(index);
+          const safeMin = Number.isFinite(min) && min >= 0 && min < safeMax ? min : (index === 0 ? 0 : (Number(rings[index - 1] && rings[index - 1].max) || 0));
+          return { min: safeMin, max: safeMax, count: Math.max(0, Math.floor(Number(ring.count) || 0)) };
+        });
+        while (next.length < count) {
+          const index = next.length;
+          const prevMax = Number(next[index - 1] && next[index - 1].max);
+          const min = Number.isFinite(prevMax) ? prevMax : (index === 0 ? 0 : defaultRadiusForIndex(index - 1));
+          const max = Math.max(min + 1, defaultRadiusForIndex(index));
+          next.push({ min: min, max: max, count: 0 });
+        }
+        // Ensure increasing radii defaults remain sensible.
+        for (let i = 0; i < next.length; i += 1) {
+          if (!Number.isFinite(next[i].max) || next[i].max <= 0) next[i].max = defaultRadiusForIndex(i);
+          if (!Number.isFinite(next[i].min) || next[i].min < 0) next[i].min = i === 0 ? 0 : Number(next[i - 1].max) || 0;
+          if (next[i].max <= next[i].min) next[i].max = next[i].min + 1;
+        }
+        rings = next;
+        return rings;
+      }
+
+      function syncRingControls() {
+        const ringInput = $('ring-count-input');
+        const totalInput = $('total-pins-input');
+        if (ringInput) ringInput.value = String(rings.length);
+        if (totalInput) totalInput.value = String(totalPinCount());
+      }
+
+      function updateCapacityMessage() {
+        const el = $('ring-capacity-message');
+        if (!el) return;
+        const ringCount = rings.length;
+        const total = totalPinCount();
+        const requested = clampInt($('total-pins-input') ? $('total-pins-input').value : total, 0, 999999, total);
+        const capacity = ringCount * CHUNK_SIZE;
+        const minRings = minRingsForPins(requested);
+        let message = 'Capacity: ' + fmt(capacity) + ' pins for ' + ringCount + ' ring' + (ringCount === 1 ? '' : 's') + ' (max 2,000 per ring).';
+        let cls = 'mt-3 text-[11px] text-slate-600';
+        if (requested > MAX_PINS) {
+          message = 'Requested ' + fmt(requested) + ' pins exceeds the 20,000-pin export limit. Reduce total pins to 20,000 or less.';
+          cls = 'mt-3 text-[11px] text-rose-700';
+        } else if (requested > capacity) {
+          message = 'Requested ' + fmt(requested) + ' pins exceeds ' + fmt(capacity) + ' pins for ' + ringCount + ' ring' + (ringCount === 1 ? '' : 's') + '. Increase ring count to at least ' + minRings + ' (max 2,000 pins per ring).';
+          cls = 'mt-3 text-[11px] text-rose-700';
+        } else if (total > capacity) {
+          message = 'Current ring setup exceeds 2,000 pins per ring. Reduce pins per ring or add rings.';
+          cls = 'mt-3 text-[11px] text-rose-700';
+        } else if (requested > 0 && minRings > ringCount) {
+          message = 'Need at least ' + minRings + ' rings for ' + fmt(requested) + ' pins.';
+          cls = 'mt-3 text-[11px] text-amber-700';
+        }
+        el.className = cls;
+        el.textContent = message;
       }
 
       function ringLayerCount(ring) {
@@ -1347,7 +1453,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
                 '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-600">Radius (pin circle)</span>' +
                   '<input type="number" data-field="max" value="' + maxValue + '" step="0.1" min="0.1" inputmode="decimal" class="field ring-input" aria-label="Ring ' + (index + 1) + ' radius in kilometres"></label>' +
                 '<label class="block"><span class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-600">Pins</span>' +
-                  '<input type="number" data-field="count" value="' + countValue + '" step="1" min="0" max="20000" inputmode="numeric" class="field ring-input" aria-label="Ring ' + (index + 1) + ' pin count"></label>' +
+                  '<input type="number" data-field="count" value="' + countValue + '" step="1" min="0" max="2000" inputmode="numeric" class="field ring-input" aria-label="Ring ' + (index + 1) + ' pin count"></label>' +
               '</div>' +
             '</div>';
         }).join('');
@@ -1377,9 +1483,19 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         $('ring-count').textContent = rings.length + (rings.length === 1 ? ' ring' : ' rings');
         $('total-progress').style.width = Math.min(100, (total / MAX_PINS) * 100) + '%';
 
+        const requested = clampInt($('total-pins-input') ? $('total-pins-input').value : total, 0, 999999, total);
+        const capacity = rings.length * CHUNK_SIZE;
+        const minRings = minRingsForPins(requested);
+
         let message = 'Ring setup fits within the 20,000-pin / 10-layer Google My Maps ceiling.';
         let invalid = false;
-        if (total < 1) {
+        if (requested > MAX_PINS) {
+          message = 'Requested ' + fmt(requested) + ' pins exceeds the 20,000-pin limit. Reduce total pins to 20,000 or less.';
+          invalid = true;
+        } else if (requested > capacity) {
+          message = 'Requested ' + fmt(requested) + ' pins needs at least ' + minRings + ' rings (max 2,000 pins per ring). Increase ring count.';
+          invalid = true;
+        } else if (total < 1) {
           message = 'Add at least one pin to generate an export.';
           invalid = true;
         } else if (total > MAX_PINS) {
@@ -1393,8 +1509,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
             const ring = rings[index];
             const max = Number(ring.max);
             const count = Number(ring.count);
-            if (!Number.isFinite(max) || max <= 0 || max > 20000 || !Number.isFinite(count) || !Number.isInteger(count) || count < 0) {
-              message = 'Ring ' + (index + 1) + ' needs a valid radius (0-20,000 km) and whole-number pin count.';
+            if (!Number.isFinite(max) || max <= 0 || max > 20000 || !Number.isFinite(count) || !Number.isInteger(count) || count < 0 || count > CHUNK_SIZE) {
+              message = 'Ring ' + (index + 1) + ' needs a valid radius and a pin count from 0 to 2,000.';
               invalid = true;
               break;
             }
@@ -1411,8 +1527,9 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           const max = Number(ring.max);
           const count = Number(ring.count);
           setFieldInvalid(row.querySelector('[data-field="max"]'), !Number.isFinite(max) || max <= 0 || max > 20000);
-          setFieldInvalid(row.querySelector('[data-field="count"]'), !Number.isFinite(count) || !Number.isInteger(count) || count < 0);
+          setFieldInvalid(row.querySelector('[data-field="count"]'), !Number.isFinite(count) || !Number.isInteger(count) || count < 0 || count > CHUNK_SIZE);
         });
+        updateCapacityMessage();
         updateCitationPreview();
       }
 
@@ -1683,7 +1800,18 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           if (!Number.isInteger(count) || count < 0) {
             return { message: 'Ring ' + (index + 1) + ': pin count must be a whole number of 0 or more.', focus: ringField('count') };
           }
+          if (count > CHUNK_SIZE) {
+            return { message: 'Ring ' + (index + 1) + ': max 2,000 pins per ring/layer. Reduce this ring or add more rings.', focus: ringField('count') };
+          }
           total += count;
+        }
+        const requested = clampInt($('total-pins-input') ? $('total-pins-input').value : total, 0, 999999, total);
+        const capacity = rings.length * CHUNK_SIZE;
+        if (requested > capacity) {
+          return {
+            message: 'Requested ' + fmt(requested) + ' pins needs at least ' + minRingsForPins(requested) + ' rings (max 2,000 per ring). Increase ring count or lower total pins.',
+            focus: $('ring-count-input') || $('total-pins-input')
+          };
         }
         if (total < 1 || total > MAX_PINS) {
           return {
@@ -1813,7 +1941,15 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         if (!ring) return;
         const field = input.dataset.field;
         const raw = input.value.trim();
-        ring[field] = raw === '' ? NaN : Number(raw);
+        if (field === 'count') {
+          // Keep per-ring edits, but cap at 2,000 and sync total.
+          const value = raw === '' ? 0 : Number(raw);
+          ring.count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+          if (ring.count > CHUNK_SIZE) ring.count = CHUNK_SIZE;
+          if ($('total-pins-input')) $('total-pins-input').value = String(totalPinCount());
+        } else {
+          ring[field] = raw === '' ? NaN : Number(raw);
+        }
         updateSummary();
         updateLegend();
         drawCircles();
@@ -1830,21 +1966,28 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           showStatus('error', 'The editor supports up to ' + MAX_EDITOR_RINGS + ' rings. Remove a ring before adding another.');
           return;
         }
-        const previous = rings[rings.length - 1] || { max: 0 };
-        const inner = ringNumber(previous.max, 0);
-        rings.push({ min: inner, max: inner + 5, count: 1000 });
+        const total = clampInt($('total-pins-input') ? $('total-pins-input').value : totalPinCount(), 0, MAX_PINS, totalPinCount());
+        normalizeRingsForCount(rings.length + 1);
+        const distributed = distributePins(total, rings.length);
+        rings.forEach(function (ring, index) { ring.count = distributed[index] || 0; });
+        syncRingControls();
         renderRings();
         updateSummary();
         updateLegend();
         drawCircles();
         const rows = document.querySelectorAll('[data-ring-index]');
         if (rows.length) rows[rows.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        showStatus('info', 'Added Ring ' + rings.length + ' with 1,000 pins. Adjust its radius or pin count as needed.');
+        showStatus('info', 'Added Ring ' + rings.length + '. Pins were redistributed evenly across all rings.');
       }
 
       function removeRing(index) {
         if (rings.length <= 1 || !Number.isInteger(index) || index < 0 || index >= rings.length) return;
+        const total = clampInt($('total-pins-input') ? $('total-pins-input').value : totalPinCount(), 0, MAX_PINS, totalPinCount());
         rings.splice(index, 1);
+        normalizeRingsForCount(rings.length);
+        const distributed = distributePins(Math.min(total, rings.length * CHUNK_SIZE), rings.length);
+        rings.forEach(function (ring, i) { ring.count = distributed[i] || 0; });
+        syncRingControls();
         renderRings();
         updateSummary();
         updateLegend();
@@ -1853,6 +1996,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
 
       function applyPreset(total, count) {
         rings = makePresetRings(total, count);
+        syncRingControls();
         renderRings();
         updateSummary();
         updateLegend();
@@ -1895,6 +2039,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
       function init() {
         initTheme();
         initMap();
+        syncRingControls();
         renderRings();
         updateSummary();
         updateLegend();
@@ -1905,6 +2050,32 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
         $('add-ring').addEventListener('click', addRing);
         $('preset-15k').addEventListener('click', function () { applyPreset(15000, 4); });
         $('preset-20k').addEventListener('click', function () { applyPreset(20000, 5); });
+        $('ring-count-input').addEventListener('input', function () {
+          const value = clampInt(this.value, 1, MAX_EDITOR_RINGS, rings.length || 1);
+          this.value = String(value);
+          const total = clampInt($('total-pins-input').value, 0, MAX_PINS, totalPinCount());
+          normalizeRingsForCount(value);
+          const distributed = distributePins(Math.min(total, value * CHUNK_SIZE), rings.length);
+          rings.forEach(function (ring, index) { ring.count = distributed[index] || 0; });
+          syncRingControls();
+          renderRings();
+          updateSummary();
+          updateLegend();
+          drawCircles();
+        });
+        $('total-pins-input').addEventListener('input', function () {
+          const requested = clampInt(this.value, 0, MAX_PINS, 0);
+          this.value = String(requested);
+          const capacity = rings.length * CHUNK_SIZE;
+          const effective = Math.min(requested, capacity);
+          const distributed = distributePins(effective, rings.length);
+          rings.forEach(function (ring, index) { ring.count = distributed[index] || 0; });
+          // Keep input as requested so the message can explain the limit; total display shows actual distributed pins.
+          renderRings();
+          updateSummary();
+          updateLegend();
+          drawCircles();
+        });
         $('fit-map').addEventListener('click', fitRings);
         $('preview-pins').addEventListener('click', togglePreview);
         $('parse-coords').addEventListener('click', function () { handlePasteInput(true); });
