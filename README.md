@@ -6,6 +6,7 @@ MapCitation Studio turns a business's NAP details, target keywords and a user-se
 
 Upload `MASTER_UPLOAD_THIS_FILE.kml` once at [google.com/maps/d/](https://www.google.com/maps/d/) and every layer imports together.
 
+[![CI](https://img.shields.io/github/actions/workflow/status/nurunnobejisan/MapCitation-Studio/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/nurunnobejisan/MapCitation-Studio/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.3.0-a3d11b?style=flat-square&labelColor=101828)
