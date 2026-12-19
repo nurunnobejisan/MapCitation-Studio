@@ -2045,9 +2045,12 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           center_lat: center.lat,
           center_lng: center.lng,
           rings: rings.map(function (ring) {
+            const maxKm = Number(ring.max);
+            const rawMin = Number(ring.min);
+            const minKm = Number.isFinite(rawMin) && rawMin >= 0 && rawMin < maxKm ? rawMin : 0;
             return {
-              min_km: Number(ring.min),
-              max_km: Number(ring.max),
+              min_km: minKm,
+              max_km: maxKm,
               count: Number(ring.count)
             };
           })
