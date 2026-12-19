@@ -502,7 +502,7 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
               </div>
               <div>
                 <label class="label" for="description">Business description <span class="text-rose-700">*</span></label>
-                <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="2000" required
+                <textarea id="description" name="description" rows="4" class="field resize-y" maxlength="10000" required
                           placeholder="Looking for {keyword} near you? Acme Plumbing serves the area with great service."></textarea>
                 <p class="mt-1.5 text-[11px] text-slate-600">Required. Supported placeholders: <span class="text-slate-600">{keyword}</span>, <span class="text-slate-600">{business_name}</span>, <span class="text-slate-600">{center_lat}</span>, <span class="text-slate-600">{center_lng}</span>.</p>
               </div>
@@ -1970,8 +1970,8 @@ html[data-theme="light"] .theme-toggle-icon-moon { transform: rotate(-90deg) sca
           setFieldInvalid(keywordsInput, true);
           return { message: 'Keywords must be ' + fmt(MAX_KEYWORDS_TEXT_LENGTH) + ' characters or fewer.', focus: keywordsInput };
         }
-        if ($('description').value.length > 2000) {
-          return { message: 'Description must be 2,000 characters or fewer.', focus: $('description') };
+        if ($('description').value.length > 10000) {
+          return { message: 'Description must be 10,000 characters or fewer.', focus: $('description') };
         }
         if (!rings.length) return { message: 'Add at least one ring.', focus: $('add-ring') };
         let total = 0;

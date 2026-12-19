@@ -49,7 +49,7 @@ FIELD_LIMITS = (
     ("website", "Website", 500),
     ("gmb_url", "GMB / CID URL", 500),
     ("map_url", "Google My Maps URL", 500),
-    ("description", "Description", 2000),
+    ("description", "Description", 10000),
 )
 
 _COORD_PAIR_RE = re.compile(

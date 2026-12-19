@@ -609,9 +609,9 @@ def test_api_rejects_oversized_inputs():
         "rings": [{"min_km": 0, "max_km": 1, "count": 5}],
     }
 
-    response = client.post("/api/generate", json=dict(base, description="x" * 2001))
+    response = client.post("/api/generate", json=dict(base, description="x" * 10001))
     assert response.status_code == 400
-    assert "Description must be 2,000 characters or fewer." in response.json()["detail"]
+    assert "Description must be 10,000 characters or fewer." in response.json()["detail"]
 
     response = client.post(
         "/api/generate", json=dict(base, business_name="x" * 121)
